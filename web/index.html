@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>문장 읽어 주기</title>
+<meta name="claude:search" content="한 페이지 분량의 한국어 문장을 붙여 넣고 여성 또는 남성 목소리를 골라 소리 내어 읽게 하는 텍스트 음성 변환(TTS) 도구입니다. 속도와 음높이를 조절하고, 재생·일시정지·정지를 할 수 있으며, 읽는 문장을 강조해 보여 줍니다. PC와 휴대폰 브라우저에서 설치 없이 기기의 음성 합성 기능을 씁니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm studio tool, quiet until it speaks
+   IDEA: a broadcast booth script with an ON AIR lamp that lights while reading
+   PICTURE: the script itself, the sentence being read lit like a cue
+   COLOUR and TYPE: white paper, slate booth band, one red on-air accent; IBM Plex Sans KR
+   LAYOUT: script left, booth console right; on phones script on top, controls pinned at the bottom */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#12151c);--ink:light-dark(#151922,#e9ecf2);--mute:light-dark(#5c6475,#9aa3b5);
+--line:light-dark(#dfe3ea,#2a303c);--panel:light-dark(#f3f5f8,#1a1f29);--booth:light-dark(#1f2633,#0b0e14);--air:#e5484d;--airsoft:light-dark(#fde8e8,#3a1a1c);--sel:light-dark(#1f2633,#e9ecf2);--selink:light-dark(#fff,#12151c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip}
+header{background:var(--booth);color:#fff;padding:22px max(5vw,16px);display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+h1{margin:0;font-size:clamp(24px,3.4vw,34px);line-height:1.1;font-weight:700;flex:1 1 auto}
+.lamp{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px;border:1px solid #ffffff40;color:#ffffffb0}
+.lamp i{width:10px;height:10px;border-radius:50%;background:#ffffff40}
+.on .lamp{border-color:var(--air);color:#fff;background:#e5484d30}.on .lamp i{background:var(--air);box-shadow:0 0 10px var(--air);animation:blink 1.4s infinite}
+@keyframes blink{50%{opacity:.35}}
+@media(prefers-reduced-motion:reduce){.on .lamp i{animation:none}}
+main{max-width:1240px;margin:0 auto;padding:24px max(5vw,16px) 40px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;align-items:start}
+.script{display:flex;flex-direction:column;gap:8px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;color:var(--mute);font-size:13px}
+textarea,.read{width:100%;min-height:min(62vh,560px);border:1px solid var(--line);border-radius:12px;padding:18px 20px;font-size:17px;line-height:1.85;font-family:inherit;color:var(--ink);background:var(--bg);resize:vertical}
+textarea:focus-visible,select:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--air);outline-offset:2px}
+.read{overflow:auto;white-space:pre-wrap;max-height:70vh}
+.read span{cursor:pointer;border-radius:4px;transition:background .2s}
+.read span:hover{background:var(--panel)}
+.read span.now{background:var(--airsoft);box-shadow:inset 0 -2px 0 var(--air)}
+.read span.done{color:var(--mute)}
+.console{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:18px;position:sticky;top:16px}
+.lbl{font-size:13px;font-weight:600;color:var(--mute);margin-bottom:6px;display:flex;justify-content:space-between}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--bg);padding:5px;border-radius:12px;border:1px solid var(--line)}
+.seg button{min-height:52px;border:0;border-radius:9px;background:transparent;color:var(--ink);font-weight:600;font-size:17px;font-family:inherit;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--sel);color:var(--selink)}
+.seg small{display:block;font-size:12px;font-weight:400;opacity:.75}
+select{width:100%;min-height:44px;font-size:16px;font-family:inherit;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--air);height:32px}
+.play{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px}
+.play button{min-height:52px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600;font-size:16px;font-family:inherit;cursor:pointer}
+.play #go{background:var(--air);border-color:var(--air);color:#fff}
+.play button:disabled{opacity:.4;cursor:default}
+.note{font-size:14px;line-height:1.55;padding:10px 12px;border-radius:9px;background:var(--bg);border:1px solid var(--line)}
+.note.warn{border-color:var(--air);background:var(--airsoft)}
+.note:empty{display:none}
+.tips{grid-column:1/-1;border-top:1px solid var(--line);padding-top:20px;color:var(--mute);font-size:15px}
+.tips h2{font-size:17px;color:var(--ink);margin:0 0 8px}
+.tips ul{margin:0;padding-left:20px}
+.ghost{border:0;background:none;color:var(--ink);text-decoration:underline;font:inherit;font-size:13px;cursor:pointer;min-height:32px}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr);padding-bottom:120px}.console{position:static}
+ .play{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:10px max(4vw,12px) calc(10px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line)}
+ textarea,.read{min-height:42vh}}
+</style>
+</head>
+<body>
+<header id="hd"><h1>문장 읽어 주기</h1><div class="lamp" aria-live="polite"><i></i><span id="lampT">대기</span></div></header>
+<main>
+ <section class="script">
+  <div class="bar"><span id="cnt">0자 · 0문장</span><span><button class="ghost" id="clr" type="button">지우기</button> <button class="ghost" id="smp" type="button">예시 문장 넣기</button></span></div>
+  <textarea id="txt" aria-label="읽을 문장" placeholder="여기에 읽을 문장을 붙여 넣으세요. 한 페이지 분량까지 문장 단위로 끊어서 읽어요."></textarea>
+  <div class="read" id="rd" hidden aria-label="읽는 중인 문장"></div>
+  <div class="bar"><span id="hint">문장을 누르면 그 문장부터 읽어요.</span></div>
+ </section>
+ <aside class="console">
+  <div><div class="lbl">화자</div>
+   <div class="seg" role="group" aria-label="화자 선택">
+    <button type="button" id="gF" aria-pressed="true">여성<small id="nF">목소리 찾는 중</small></button>
+    <button type="button" id="gM" aria-pressed="false">남성<small id="nM">목소리 찾는 중</small></button>
+   </div></div>
+  <div><label class="lbl" for="vs">목소리</label><select id="vs"></select></div>
+  <div class="note" id="msg"></div>
+  <div><label class="lbl" for="rate"><span>속도</span><span id="rateV">1.0배</span></label><input type="range" id="rate" min="0.6" max="1.6" step="0.1" value="1"></div>
+  <div><label class="lbl" for="pitch"><span>음높이</span><span id="pitchV">보통</span></label><input type="range" id="pitch" min="0.6" max="1.4" step="0.1" value="1"></div>
+  <div class="play"><button type="button" id="go">▶ 읽기</button><button type="button" id="ps" disabled>일시정지</button><button type="button" id="st" disabled>정지</button></div>
+ </aside>
+ <section class="tips">
+  <h2>기기마다 들리는 목소리</h2>
+  <ul>
+   <li>Windows의 Edge: 여성 SunHi, 남성 InJoon·Hyunsu 같은 자연스러운 온라인 목소리를 써요. 가장 자연스럽지만 인터넷이 필요하고 음높이 조절은 안 돼요.</li>
+   <li>Windows의 Chrome: 여성 목소리(Google 한국의, Microsoft Heami)만 있는 경우가 많아요. 남성을 고르면 여성 목소리를 낮은 음으로 바꿔 읽어요.</li>
+   <li>아이폰·아이패드: 여성 Yuna·Sora 등, 남성 Minsu가 있어요. 설정 › 손쉬운 사용 › 읽기 및 말하기 › 음성 › 한국어에서 목소리를 내려받을 수 있지만, 내려받은 목소리가 브라우저 목록에 안 나올 때도 있어요.</li>
+   <li>안드로이드 Chrome: 브라우저가 목소리를 직접 고르지 못하고 휴대폰 기본 목소리로 읽어요. 설정에서 ‘텍스트 음성 변환(TTS)’을 찾아 Google 음성 엔진의 한국어 목소리(여성·남성)를 바꾸면 그 목소리로 읽어요.</li>
+  </ul>
+ </section>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const S=window.speechSynthesis;
+const txt=$('txt'),rd=$('rd'),vs=$('vs'),msg=$('msg'),go=$('go'),ps=$('ps'),st=$('st'),rate=$('rate'),pitch=$('pitch');
+const SAMPLE='안녕하세요. 이 페이지는 입력한 문장을 자연스러운 목소리로 읽어 드려요.\n충전을 시작합니다. 충전 커넥터를 차량에 끝까지 연결해 주세요. 연결이 확인되면 결제 카드를 단말기에 대 주세요.\n충전 중에는 커넥터를 무리하게 당기지 마세요. 충전을 마치려면 화면의 종료 버튼을 누른 뒤, 커넥터를 분리해 제자리에 걸어 주세요.\n이용해 주셔서 감사합니다. 안전 운전하세요!';
+const F=/sunhi|heami|yuna|jian|suhyun|sora|seoyeon|google 한국의|한국어 ?[12]\b|x-kob|x-ism|female|여성|woman/i;
+const M=/injoon|hyunsu|minsu|bongjin|gookmin|한국어 ?[34]\b|x-koc|x-kod|\bmale\b|남성|\bman\b/i;
+let voices=[],gender='F',chosen={F:'',M:''},parts=[],idx=0,state='idle',token=0,cur=null;
+const isAndroid=/android/i.test(navigator.userAgent);
+const store={get(k,d){try{const v=localStorage.getItem('tts.'+k);return v===null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem('tts.'+k,v)}catch(e){}}};
+
+function kind(v){const n=v.name+' '+(v.voiceURI||'');return F.test(n)?'F':M.test(n)?'M':'U'}
+function score(v){const n=v.name;return(/natural|online/i.test(n)?4:0)+(/neural|premium|enhanced|향상|고품질/i.test(n)?2:0)+(/compact/i.test(n)?-1:0)+(v.localService?0:1)}
+function isKo(v){return /^ko/i.test((v.lang||'').replace('_','-'))||/korean|한국/i.test(v.name)}
+function label(v){return v.name.replace(/^Microsoft /,'').replace(/ - Korean \(Korea\)/,'').replace(/Android Speech Recognition and Synthesis from Google /,'Google ')}
+
+function loadVoices(){
+  if(!S){msg.className='note warn';msg.textContent='이 브라우저는 음성 읽기 기능이 없어요. Chrome, Edge, Safari 최신 버전에서 열어 주세요.';go.disabled=true;return}
+  voices=S.getVoices().filter(isKo).sort((a,b)=>score(b)-score(a));
+  const f=voices.filter(v=>kind(v)==='F'),m=voices.filter(v=>kind(v)==='M');
+  $('nF').textContent=f.length?f.length+'개 목소리':voices.length?'대체 목소리':'없음';
+  $('nM').textContent=m.length?m.length+'개 목소리':voices.length?'대체 목소리':'없음';
+  fillSelect();
+}
+function list(g){const own=voices.filter(v=>kind(v)===g);return{own,rest:voices.filter(v=>kind(v)!==g)}}
+function fillSelect(){
+  const {own,rest}=list(gender);
+  vs.innerHTML='';
+  const add=(arr,title)=>{if(!arr.length)return;const og=document.createElement('optgroup');og.label=title;arr.forEach(v=>{const o=document.createElement('option');o.value=v.voiceURI||v.name;o.textContent=label(v)+(kind(v)==='U'?' (성별 모름)':'');og.appendChild(o)});vs.appendChild(og)};
+  add(own,gender==='F'?'여성 목소리':'남성 목소리');add(rest,'다른 한국어 목소리');
+  if(!voices.length){const o=document.createElement('option');o.textContent='기기 기본 목소리';o.value='';vs.appendChild(o)}
+  const want=chosen[gender]||store.get('v'+gender,'');
+  if(want&&[...vs.options].some(o=>o.value===want))vs.value=want;else if(vs.options.length)vs.selectedIndex=0;
+  explain();
+}
+function current(){return voices.find(v=>(v.voiceURI||v.name)===vs.value)||null}
+function sub(v){const k=kind(v);return k!==gender&&(k!=='U'||!list(gender).own.length)}
+function shift(){const v=current();if(!v||!sub(v))return 1;return gender==='M'?0.72:1.25}
+function explain(){
+  const v=current();let t='',warn=false;
+  if(!voices.length){
+    warn=true;t=isAndroid?'이 휴대폰은 목소리 목록을 알려 주지 않아요. 휴대폰 기본 한국어 목소리로 읽어요. 여성·남성은 휴대폰 설정의 ‘텍스트 음성 변환’에서 바꿔 주세요.':'이 기기에서 한국어 목소리를 찾지 못했어요. 그래도 읽기를 눌러 보세요. 소리가 나지 않으면 기기 설정에서 한국어 음성을 추가해 주세요.';
+  }else if(v&&sub(v)){
+    warn=true;t=(gender==='M'?'이 기기에는 남성 한국어 목소리가 없어요. ':'이 기기에는 여성 한국어 목소리가 없어요. ')+'다른 목소리의 음높이를 '+(gender==='M'?'낮춰':'높여')+' 대신 읽어요.';
+    if(/natural|online/i.test(v.name))t+=' 다만 이 목소리는 음높이 조절이 안 돼요.';
+    if(isAndroid)t+=' 진짜 '+(gender==='M'?'남성':'여성')+' 목소리는 휴대폰 설정의 ‘텍스트 음성 변환’에서 고를 수 있어요.';
+  }else if(v&&/natural|online/i.test(v.name)){t='자연스러운 온라인 목소리예요. 인터넷 연결이 필요하고 음높이 조절은 적용되지 않아요.'}
+  else if(isAndroid){t='안드로이드 Chrome은 목록과 관계없이 휴대폰 기본 목소리로 읽을 수 있어요. 바꾸려면 휴대폰 설정의 ‘텍스트 음성 변환’에서 고르세요.'}
+  msg.className='note'+(warn?' warn':'');msg.textContent=t;
+}
+
+function split(text){
+  const out=[];
+  text.split(/\n+/).forEach((para,pi,arr)=>{
+    const ss=para.match(/[^.!?…。]+[.!?…。]+["'”’)\]]*\s*|[^.!?…。]+$/g)||[];
+    ss.forEach((s,si)=>{
+      let rest=s;
+      while(rest.trim().length>140){
+        let cut=rest.lastIndexOf(', ',130);if(cut<40)cut=rest.lastIndexOf(' ',130);if(cut<40)cut=130;
+        out.push({t:rest.slice(0,cut+1),br:false});rest=rest.slice(cut+1);
+      }
+      if(rest.trim())out.push({t:rest,br:si===ss.length-1&&pi<arr.length-1});
+    });
+  });
+  return out;
+}
+function count(){const p=split(txt.value);$('cnt').textContent=txt.value.length.toLocaleString('ko-KR')+'자 · '+p.length+'문장'}
+function render(){
+  rd.innerHTML='';
+  parts.forEach((p,i)=>{const s=document.createElement('span');s.textContent=p.t;s.dataset.i=i;rd.appendChild(s);if(p.br)rd.appendChild(document.createTextNode('\n'))});
+}
+function mark(){
+  [...rd.querySelectorAll('span')].forEach(s=>{const i=+s.dataset.i;s.className=i===idx?'now':i<idx?'done':''});
+  const n=rd.querySelector('.now');if(n)n.scrollIntoView({block:'nearest',behavior:'smooth'});
+}
+function setState(s){
+  state=s;$('hd').classList.toggle('on',s==='play');
+  $('lampT').textContent=s==='play'?'읽는 중':s==='pause'?'일시정지':'대기';
+  go.textContent=s==='play'?'▶ 처음부터':s==='pause'?'▶ 이어 읽기':'▶ 읽기';
+  ps.disabled=s!=='play';st.disabled=s==='idle';
+  const reading=s!=='idle';txt.hidden=reading;rd.hidden=!reading;
+  $('hint').textContent=reading?'문장을 누르면 그 문장부터 읽어요.':'읽기를 누르면 문장 단위로 끊어 읽어요.';
+}
+function speakFrom(i){
+  if(!S)return;
+  const my=++token;S.cancel();idx=i;
+  if(idx>=parts.length){finish();return}
+  setState('play');mark();
+  const u=new SpeechSynthesisUtterance(parts[idx].t.trim());
+  const v=current();if(v){u.voice=v;u.lang=v.lang}else u.lang='ko-KR';
+  u.rate=+rate.value;u.pitch=Math.max(0.1,Math.min(2,+pitch.value*shift()));
+  u.onend=()=>{if(my===token&&state==='play')speakFrom(idx+1)};
+  u.onerror=e=>{if(my!==token||e.error==='interrupted'||e.error==='canceled')return;msg.className='note warn';msg.textContent='읽다가 멈췄어요 ('+e.error+'). 다시 읽기를 눌러 주세요. 온라인 목소리라면 인터넷 연결을 확인해 주세요.';setState('pause')};
+  cur=u;S.speak(u);
+}
+function finish(){token++;S&&S.cancel();idx=0;setState('idle')}
+function start(){
+  if(state==='pause'){speakFrom(idx);return}
+  parts=split(txt.value);
+  if(!parts.length){txt.focus();msg.className='note warn';msg.textContent='읽을 문장을 먼저 넣어 주세요.';return}
+  explain();render();speakFrom(0);
+}
+function setGender(g){
+  gender=g;store.set('g',g);$('gF').setAttribute('aria-pressed',g==='F');$('gM').setAttribute('aria-pressed',g==='M');
+  fillSelect();if(state==='play')speakFrom(idx);
+}
+
+go.onclick=start;
+ps.onclick=()=>{token++;S.cancel();setState('pause')};
+st.onclick=finish;
+$('gF').onclick=()=>setGender('F');$('gM').onclick=()=>setGender('M');
+vs.onchange=()=>{chosen[gender]=vs.value;store.set('v'+gender,vs.value);explain();if(state==='play')speakFrom(idx)};
+rate.oninput=()=>{$('rateV').textContent=(+rate.value).toFixed(1)+'배';store.set('rate',rate.value)};
+pitch.oninput=()=>{const p=+pitch.value;$('pitchV').textContent=p<0.95?'낮게 '+p.toFixed(1):p>1.05?'높게 '+p.toFixed(1):'보통';store.set('pitch',pitch.value)};
+rate.onchange=pitch.onchange=()=>{if(state==='play')speakFrom(idx)};
+rd.onclick=e=>{const s=e.target.closest('span');if(s)speakFrom(+s.dataset.i)};
+txt.oninput=()=>{count();store.set('text',txt.value)};
+$('smp').onclick=()=>{if(state!=='idle')finish();txt.value=SAMPLE;txt.oninput()};
+$('clr').onclick=()=>{if(state!=='idle')finish();txt.value='';txt.oninput();txt.focus()};
+window.addEventListener('pagehide',()=>{S&&S.cancel()});
+
+txt.value=store.get('text',SAMPLE);rate.value=store.get('rate','1');pitch.value=store.get('pitch','1');
+rate.oninput();pitch.oninput();count();
+gender=store.get('g','F')==='M'?'M':'F';$('gF').setAttribute('aria-pressed',gender==='F');$('gM').setAttribute('aria-pressed',gender==='M');
+setState('idle');loadVoices();
+if(S){S.addEventListener?S.addEventListener('voiceschanged',loadVoices):(S.onvoiceschanged=loadVoices);setTimeout(loadVoices,700);setTimeout(loadVoices,2000)}
+}
+</script>
+</body>
+</html>
