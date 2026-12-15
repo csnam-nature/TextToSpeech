@@ -2,15 +2,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ko_text/ko_text.dart';
 import 'package:read_aloud/reader/sample_text.dart';
 import 'package:read_aloud/settings/app_settings.dart';
+import 'package:read_aloud/settings/key_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// 앱을 껐다 켠 것처럼: 저장된 값만 남기고 새로 불러옵니다.
-Future<AppSettings> restart() async {
+Future<AppSettings> restart({KeyStore? keys}) async {
   final prefs = await SharedPreferences.getInstance();
   final saved = {for (final k in prefs.getKeys()) k: prefs.get(k)!};
   SharedPreferences.resetStatic();
   SharedPreferences.setMockInitialValues(saved);
-  return AppSettings.load();
+  return AppSettings.load(keys: keys ?? MemoryKeyStore());
 }
 
 void main() {
@@ -20,7 +21,7 @@ void main() {
   });
 
   test('처음 켜면 웹과 같은 기본값', () async {
-    final s = await AppSettings.load();
+    final s = await AppSettings.load(keys: MemoryKeyStore());
     expect(s.text, sampleText);
     expect(s.normalize, isTrue);
     expect(s.dict, defaultReadingDict);
@@ -30,7 +31,7 @@ void main() {
   });
 
   test('바꾼 글과 설정은 다시 켜도 남음', () async {
-    final s = await AppSettings.load();
+    final s = await AppSettings.load(keys: MemoryKeyStore());
     s.text = '다시 켜도 남는 글.';
     s.normalize = false;
     s.dict = 'EV=이브이';
@@ -54,7 +55,7 @@ void main() {
   });
 
   test('웹 페이지와 같은 이름으로 저장', () async {
-    final s = await AppSettings.load();
+    final s = await AppSettings.load(keys: MemoryKeyStore());
     s.rate = 1.2;
     s.normalize = false;
     s.gender = 'M';
@@ -69,13 +70,68 @@ void main() {
       'tts.rate': '9',
       'tts.pitch': 'abc',
       'tts.gap': '-1',
-      'tts.engine': 'azure',
+      'tts.engine': 'nope',
+      'tts.gmModel': 'gemini-0',
+      'tts.gmStyle': 'shout',
     });
-    final s = await AppSettings.load();
+    final s = await AppSettings.load(keys: MemoryKeyStore());
     expect(s.rate, AppSettings.maxRate);
     expect(s.pitch, 1.0);
     expect(s.gap, 0.0);
-    expect(s.engine, EngineKind.device, reason: 'Azure는 아직 못 씀');
+    expect(s.engine, EngineKind.device);
+    expect(s.gmModel, 'gemini-3.8-flash-tts');
+    expect(s.gmStyle, 'anchor');
+  });
+
+  test('Azure·Gemini 키는 보안 저장소에만, 나머지는 설정에', () async {
+    final keys = MemoryKeyStore();
+    final s = await AppSettings.load(keys: keys);
+    expect(s.azRegion, 'koreacentral');
+    s.engine = EngineKind.azure;
+    s.azKey = '  az-secret ';
+    s.azRegion = ' EastUS ';
+    s.gmKey = 'gm-secret';
+    s.gmModel = 'gemini-2.5-flash-preview-tts';
+    s.gmStyle = 'custom';
+    s.gmCustom = '천천히';
+    await Future<void>.delayed(Duration.zero);
+
+    expect(keys.values,
+        {AppSettings.azKeyName: 'az-secret', AppSettings.gmKeyName: 'gm-secret'});
+    final p = await SharedPreferences.getInstance();
+    final stored = [for (final k in p.getKeys()) '${p.get(k)}'].join(' ');
+    expect(stored, isNot(contains('secret')));
+    expect(p.getString('tts.azRegion'), 'eastus');
+
+    final t = await restart(keys: keys);
+    expect(t.engine, EngineKind.azure);
+    expect((t.azKey, t.gmKey), ('az-secret', 'gm-secret'));
+    expect(t.gmModel, 'gemini-2.5-flash-preview-tts');
+    expect(t.gmStyleText, '천천히');
+
+    t.azKey = '';
+    await Future<void>.delayed(Duration.zero);
+    expect(keys.values.containsKey(AppSettings.azKeyName), isFalse);
+  });
+
+  test('엔진마다 고른 목소리를 따로 기억', () async {
+    final s = await AppSettings.load(keys: MemoryKeyStore());
+    s.setVoiceFor('F', 'ko-kr-x-ism-local');
+    s.engine = EngineKind.azure;
+    expect(s.voiceFor('F'), '');
+    s.setVoiceFor('F', 'ko-KR-SunHiNeural');
+    s.engine = EngineKind.gemini;
+    s.setVoiceFor('F', 'Leda');
+    final p = await SharedPreferences.getInstance();
+    expect((p.getString('tts.vF'), p.getString('tts.azF'), p.getString('tts.gmF')),
+        ('ko-kr-x-ism-local', 'ko-KR-SunHiNeural', 'Leda'));
+    s.engine = EngineKind.device;
+    expect(s.voiceFor('F'), 'ko-kr-x-ism-local');
+  });
+
+  test('보안 저장소를 못 읽어도 앱은 켜짐', () async {
+    final s = await AppSettings.load(keys: _BrokenKeys());
+    expect((s.azKey, s.gmKey), ('', ''));
   });
 
   test('화면에 보일 값', () {
@@ -86,4 +142,12 @@ void main() {
     expect(AppSettings.gapLabel(0), '없음');
     expect(AppSettings.gapLabel(0.5), '0.5초');
   });
+}
+
+class _BrokenKeys implements KeyStore {
+  @override
+  Future<String?> read(String name) async => throw Exception('복원 실패');
+
+  @override
+  Future<void> write(String name, String? value) async {}
 }

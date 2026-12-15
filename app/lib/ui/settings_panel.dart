@@ -4,6 +4,7 @@ import '../app_state.dart';
 import '../engines/speech_engine.dart';
 import '../settings/app_settings.dart';
 import '../settings/voices.dart';
+import 'cloud_fields.dart';
 import 'dictionary_page.dart';
 import 'log_page.dart';
 
@@ -27,6 +28,7 @@ class SettingsPanel extends StatelessWidget {
     final choice = app.voiceChoice;
     final small = theme.textTheme.bodySmall
         ?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+    final noPitch = s.engine == EngineKind.gemini;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
@@ -36,16 +38,27 @@ class SettingsPanel extends StatelessWidget {
           key: const Key('engine'),
           segments: const [
             ButtonSegment(value: EngineKind.device, label: Text('기기 음성')),
-            ButtonSegment(
-                value: EngineKind.azure, label: Text('Azure'), enabled: false),
-            ButtonSegment(
-                value: EngineKind.gemini, label: Text('Gemini'), enabled: false),
+            ButtonSegment(value: EngineKind.azure, label: Text('Azure')),
+            ButtonSegment(value: EngineKind.gemini, label: Text('Gemini')),
           ],
           selected: {s.engine},
+          showSelectedIcon: false,
           onSelectionChanged: (v) => s.engine = v.first,
         ),
-        const SizedBox(height: 4),
-        Text('Azure·Gemini는 다음 단계에서 붙여요.', style: small),
+        if (app.isCloud)
+          CloudFields(key: ValueKey(s.engine), app: app)
+        else ...[
+          const SizedBox(height: 4),
+          Text('휴대폰에 있는 목소리로 읽어요. 인터넷 없이도 돼요.', style: small),
+        ],
+        if (app.connectNote != null) ...[
+          const SizedBox(height: 8),
+          _noteBox(context, app.connectNote!, const Key('connectNote')),
+        ],
+        if (app.engineNote != null) ...[
+          const SizedBox(height: 8),
+          _noteBox(context, app.engineNote!, const Key('engineNote')),
+        ],
         const SizedBox(height: 20),
         _title(context, '목소리'),
         SegmentedButton<String>(
@@ -66,31 +79,19 @@ class SettingsPanel extends StatelessWidget {
         Row(
           children: [
             Expanded(child: _voiceMenu(choice)),
-            IconButton(
-              key: const Key('reloadVoices'),
-              tooltip: '목소리 다시 찾기',
-              icon: const Icon(Icons.refresh),
-              onPressed: app.loadVoices,
-            ),
+            if (!app.isCloud)
+              IconButton(
+                key: const Key('reloadVoices'),
+                tooltip: '목소리 다시 찾기',
+                icon: const Icon(Icons.refresh),
+                onPressed: app.loadVoices,
+              ),
           ],
         ),
         if (choice.note != null) ...[
           const SizedBox(height: 8),
-          Container(
-            key: const Key('voiceNote'),
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: choice.warn
-                  ? theme.colorScheme.errorContainer
-                  : theme.colorScheme.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(choice.note!,
-                style: TextStyle(
-                    color: choice.warn
-                        ? theme.colorScheme.onErrorContainer
-                        : theme.colorScheme.onSurfaceVariant)),
-          ),
+          _noteBox(context, Note(choice.note!, warn: choice.warn),
+              const Key('voiceNote')),
         ],
         const SizedBox(height: 16),
         _slider(
@@ -106,10 +107,10 @@ class SettingsPanel extends StatelessWidget {
           key: 'pitch',
           label: '음높이',
           value: s.pitch,
-          text: AppSettings.pitchLabel(s.pitch),
+          text: noPitch ? 'Gemini는 조절 안 됨' : AppSettings.pitchLabel(s.pitch),
           min: AppSettings.minPitch,
           max: AppSettings.maxPitch,
-          onChanged: (v) => s.pitch = v,
+          onChanged: noPitch ? null : (v) => s.pitch = v,
         ),
         _slider(
           key: 'gap',
@@ -152,6 +153,21 @@ class SettingsPanel extends StatelessWidget {
               builder: (_) => LogPage(reader: app.reader))),
         ),
       ],
+    );
+  }
+
+  Widget _noteBox(BuildContext context, Note note, Key key) {
+    final c = Theme.of(context).colorScheme;
+    return Container(
+      key: key,
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: note.warn ? c.errorContainer : c.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(note.text,
+          style: TextStyle(
+              color: note.warn ? c.onErrorContainer : c.onSurfaceVariant)),
     );
   }
 
@@ -219,7 +235,7 @@ class SettingsPanel extends StatelessWidget {
     required String text,
     required double min,
     required double max,
-    required ValueChanged<double> onChanged,
+    required ValueChanged<double>? onChanged,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

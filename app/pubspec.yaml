@@ -41,6 +41,9 @@ dependencies:
   ko_text:
     path: packages/ko_text
   shared_preferences: ^2.5.6
+  just_audio: ^0.10.6
+  http: ^1.7.0
+  flutter_secure_storage: ^11.2.0
 
 dev_dependencies:
   flutter_test:

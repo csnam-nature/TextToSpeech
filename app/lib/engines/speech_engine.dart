@@ -42,6 +42,12 @@ class VoiceInfo {
 
   String get label {
     final g = switch (gender) { 'F' => '여성', 'M' => '남성', _ => '성별 모름' };
+    // Azure·Gemini 목소리는 화면용 이름과 설명을 따로 들고 있음.
+    final display = raw['display'];
+    if (display != null) {
+      final desc = raw['desc'];
+      return '$display ($g${desc == null ? '' : ', $desc'})';
+    }
     final extra = <String>[
       g,
       if (raw['quality'] != null) raw['quality']!,
@@ -58,9 +64,24 @@ class VoiceInfo {
   int get hashCode => Object.hash(name, locale);
 }
 
-/// 읽기 엔진. 지금은 기기 음성 하나지만, 다음 단계에서 Azure·Gemini도 이 틀을 씁니다.
+/// 읽기 엔진: 기기 음성, Azure, Gemini가 이 틀을 씁니다.
 abstract class SpeechEngine {
   String get description;
+
+  /// 문장 몇 개를 몇 글자 안에서 묶어 한 번에 읽을지. 0이면 문장 하나씩.
+  int get groupChars => 0;
+
+  /// [쉼]·[긴 쉼] 기호를 그대로 받는지. false면 띄어쓰기로 바꿔 보냅니다.
+  bool get keepsPauseMarks => false;
+
+  /// 읽는 도중 단어 위치를 알려 주는지. 아니면 그 문장 처음부터 이어 읽습니다.
+  bool get reportsWords => true;
+
+  /// 지금 읽을 글 다음에 읽을 글. 미리 받아 둘 수 있는 엔진만 씁니다.
+  void prepareNext(String? text) {}
+
+  /// 마지막으로 실패한 이유(사람이 읽는 글). 없으면 null.
+  String? get lastError => null;
 
   Future<void> init();
 

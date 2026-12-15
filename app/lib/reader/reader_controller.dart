@@ -27,6 +27,9 @@ class ReaderController extends ChangeNotifier {
   List<Sentence> _original = const [];
   List<Sentence> get originalSentences => _original;
 
+  /// [sentences]에서 쉼 기호를 지우기 전 글. Azure·Gemini에 보냅니다.
+  List<String> _marked = const [];
+
   String _source = '';
   bool _normalizeOn = true;
   bool get normalizeOn => _normalizeOn;
@@ -35,6 +38,16 @@ class ReaderController extends ChangeNotifier {
 
   int _index = 0;
   int get index => _index;
+
+  int _end = 1;
+
+  /// 지금 읽는 묶음의 끝(포함하지 않음). Gemini는 문장 몇 개를 한 번에 읽어서
+  /// [index]부터 이 앞까지가 함께 읽히는 문장입니다. 그 밖의 엔진은 [index] + 1.
+  int get indexEnd =>
+      _state == ReaderState.idle || _end <= _index ? _index + 1 : _end;
+
+  /// 읽다가 멈춘 이유(키가 틀림, 인터넷 끊김 등). 다시 읽기 시작하면 지워집니다.
+  String? errorText;
 
   int? _wordStart;
   int? _wordEnd;
@@ -91,6 +104,7 @@ class ReaderController extends ChangeNotifier {
     _source = text;
     _rebuild();
     _index = 0;
+    errorText = null;
     _finished = false;
     lastRun = null;
     notifyListeners();
@@ -109,14 +123,42 @@ class ReaderController extends ChangeNotifier {
   void _rebuild() {
     _maps.clear();
     _original = splitSentences(_source);
-    _sentences = [
+    _marked = [
       for (final s in _original)
-        Sentence(
-            stripPauses(
-                readingText(s.text, normalizeOn: _normalizeOn, dict: _dict)),
-            paragraphEnd: s.paragraphEnd),
+        readingText(s.text, normalizeOn: _normalizeOn, dict: _dict),
+    ];
+    _sentences = [
+      for (var i = 0; i < _original.length; i++)
+        Sentence(stripPauses(_marked[i]),
+            paragraphEnd: _original[i].paragraphEnd),
     ];
   }
+
+  /// [i]부터 함께 읽을 문장 묶음의 끝. 웹의 netEnd()와 같은 규칙:
+  /// 같은 문단의 문장을 [SpeechEngine.groupChars]자 안에서 묶습니다.
+  int groupEnd(int i) {
+    final max = engine.groupChars;
+    if (max <= 0) return i + 1;
+    var j = i, len = 0;
+    while (j < _original.length) {
+      final n = _original[j].text.length;
+      if (j > i && len + n > max) break;
+      len += n;
+      j++;
+      if (_original[j - 1].paragraphEnd) break;
+    }
+    return j;
+  }
+
+  /// 묶음 안 문장 사이에 넣는 쉼. 웹의 gapMark()와 같음.
+  String get _gapMark {
+    final g = gap.inMilliseconds / 1000;
+    return g >= 0.7 ? longPauseMark : (g >= 0.3 ? pauseMark : ' ');
+  }
+
+  /// Azure·Gemini에 보낼 글: [i]부터 [j] 앞까지, 쉼 기호를 살려서.
+  String chunkText(int i, int j) =>
+      [for (var k = i; k < j; k++) _marked[k].trim()].join(_gapMark).trim();
 
   Future<void> play([int? from]) async {
     if (_sentences.isEmpty) return;
@@ -156,10 +198,11 @@ class ReaderController extends ChangeNotifier {
     _state = ReaderState.idle;
     _wordStart = _wordEnd = null;
     _runStarted = null;
+    errorText = null;
     log('정지');
   }
 
-  Future<void> next() => _jump(_index + 1);
+  Future<void> next() => _jump(indexEnd);
   Future<void> previous() => _jump(_index - 1);
 
   Future<void> _jump(int to) async {
@@ -184,9 +227,47 @@ class ReaderController extends ChangeNotifier {
   Future<void> _run({int offset = 0}) async {
     final gen = ++_gen;
     _state = ReaderState.playing;
+    errorText = null;
     notifyListeners();
     var off = offset;
     while (gen == _gen && _index < _sentences.length) {
+      if (engine.keepsPauseMarks) {
+        // Azure·Gemini: 쉼 기호를 살린 글을 묶음 단위로 보내고, 다음 묶음을 미리 받아 둠.
+        final end = groupEnd(_index);
+        final text = chunkText(_index, end);
+        _end = end;
+        _chunkBase = 0;
+        _wordStart = _wordEnd = null;
+        if (text.trim().isEmpty) {
+          _index = end;
+          continue;
+        }
+        notifyListeners();
+        engine.prepareNext(_sentences.length > end
+            ? chunkText(end, groupEnd(end))
+            : null);
+        final sw = Stopwatch()..start();
+        final result = await engine.speak(text);
+        if (gen != _gen) return;
+        final secs = (sw.elapsedMilliseconds / 1000).toStringAsFixed(1);
+        final which = end - _index > 1
+            ? '문장 ${_index + 1}~$end'
+            : '문장 ${_index + 1}';
+        if (result == SpeakEnd.completed) {
+          log('$which/${_sentences.length} 읽음 ($secs초)');
+          _index = end;
+          if (gap > Duration.zero && _index < _sentences.length) {
+            _end = _index + 1;
+            notifyListeners();
+            await Future<void>.delayed(gap);
+            if (gen != _gen) return;
+          }
+          continue;
+        }
+        _stopped(result, which);
+        return;
+      }
+      _end = _index + 1;
       final full = _sentences[_index].text;
       if (off >= full.length) off = 0;
       final chunk = full.substring(off);
@@ -224,14 +305,8 @@ class ReaderController extends ChangeNotifier {
             if (gen != _gen) return;
           }
         case SpeakEnd.cancelled:
-          // 우리가 멈추지 않았는데 끝남: 다른 앱·시스템이 끊은 경우.
-          _state = ReaderState.paused;
-          _resumeOffset = _wordStart ?? _chunkBase;
-          log('문장 ${_index + 1}에서 시스템이 읽기를 멈춤');
-          return;
         case SpeakEnd.error:
-          _state = ReaderState.idle;
-          log('문장 ${_index + 1}에서 오류로 멈춤');
+          _stopped(end, '문장 ${_index + 1}');
           return;
       }
     }
@@ -249,6 +324,20 @@ class ReaderController extends ChangeNotifier {
     _runWordEvents = 0;
     _index = _sentences.length - 1;
     _finished = true;
+    notifyListeners();
+  }
+
+  /// 우리가 멈추지 않았는데 끝남: 다른 앱·시스템이 끊었거나(취소) 오류.
+  /// 둘 다 쉬는 상태로 두고, 다시 읽기를 누르면 그 자리부터 이어 읽습니다.
+  void _stopped(SpeakEnd end, String which) {
+    _state = ReaderState.paused;
+    _resumeOffset = _wordStart ?? _chunkBase;
+    if (end == SpeakEnd.error) {
+      errorText = engine.lastError ?? '읽다가 멈췄어요. 다시 읽기를 눌러 주세요.';
+      log('$which에서 오류로 멈춤: $errorText');
+    } else {
+      log('$which에서 시스템이 읽기를 멈춤');
+    }
     notifyListeners();
   }
 }

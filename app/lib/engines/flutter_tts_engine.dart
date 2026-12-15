@@ -9,7 +9,7 @@ import 'speech_engine.dart';
 ///
 /// speak의 끝을 플러그인의 완료·취소·오류 알림으로 직접 잡습니다.
 /// (awaitSpeakCompletion은 플랫폼마다 멈춤 때 돌아오는 방식이 달라서 쓰지 않음)
-class FlutterTtsEngine implements SpeechEngine {
+class FlutterTtsEngine extends SpeechEngine {
   FlutterTtsEngine({this.onLog});
 
   final void Function(String message)? onLog;

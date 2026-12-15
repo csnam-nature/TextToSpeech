@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:typed_data';
 
+import 'package:read_aloud/engines/audio_out.dart';
 import 'package:read_aloud/engines/speech_engine.dart';
 
 /// 시험용 가짜 엔진. 말한 문자열을 기록하고, 끝을 시험 코드가 정합니다.
-class FakeEngine implements SpeechEngine {
+class FakeEngine extends SpeechEngine {
   FakeEngine({this.autoComplete = false, this.voices = const []});
 
   /// true면 speak가 단어 알림을 보낸 뒤 바로 끝납니다.
@@ -74,3 +76,53 @@ class FakeEngine implements SpeechEngine {
     finish(SpeakEnd.cancelled);
   }
 }
+
+/// Azure·Gemini처럼 쉼 기호를 받고, 문장을 묶고, 다음 글을 미리 받는 가짜 엔진.
+class FakeCloudEngine extends FakeEngine {
+  FakeCloudEngine({this.group = 0, super.autoComplete});
+
+  int group;
+  String? error;
+  final List<String?> prepared = [];
+
+  @override
+  int get groupChars => group;
+
+  @override
+  bool get keepsPauseMarks => true;
+
+  @override
+  bool get reportsWords => false;
+
+  @override
+  void prepareNext(String? text) => prepared.add(text);
+
+  @override
+  String? get lastError => error;
+}
+
+/// 재생을 기록만 하는 가짜. [autoEnd]면 바로 끝까지 들은 것으로.
+class FakeOut implements AudioOut {
+  FakeOut({this.autoEnd = true});
+  bool autoEnd;
+  final List<(Uint8List, String, double)> played = [];
+  Completer<bool>? _c;
+
+  @override
+  Future<bool> play(Uint8List bytes, String mime, double speed) async {
+    played.add((bytes, mime, speed));
+    if (autoEnd) return true;
+    _c = Completer<bool>();
+    return _c!.future;
+  }
+
+  void end() => _c?.complete(true);
+
+  @override
+  Future<void> stop() async {
+    final c = _c;
+    _c = null;
+    if (c != null && !c.isCompleted) c.complete(false);
+  }
+}
+

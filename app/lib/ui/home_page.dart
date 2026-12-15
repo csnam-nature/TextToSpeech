@@ -265,7 +265,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   Widget _sentenceTile(int i, ColorScheme scheme) {
     final s = reader.originalSentences[i];
-    final current = i == reader.index;
+    // Gemini는 문장 몇 개를 한 번에 읽으므로 그 묶음을 함께 표시.
+    final current = i >= reader.index && i < reader.indexEnd;
     final done = i < reader.index;
     final text = s.text.trimRight();
     InlineSpan span = TextSpan(text: text);
@@ -315,17 +316,42 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   Widget _statusLine(BuildContext context) {
+    final theme = Theme.of(context);
+    final error = reader.errorText;
+    if (error != null && reader.state == ReaderState.paused) {
+      return Container(
+        key: const Key('readError'),
+        width: double.infinity,
+        margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.errorContainer,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Text('$error 고친 뒤 이어 읽기를 누르면 문장 '
+            '${reader.index + 1}부터 다시 읽어요.',
+            style: TextStyle(color: theme.colorScheme.onErrorContainer)),
+      );
+    }
     final n = reader.sentences.length;
-    final text = switch (reader.state) {
-      ReaderState.idle => n == 0 ? '읽을 글을 넣어 주세요' : '읽기를 누르면 처음부터 읽어요',
-      ReaderState.playing => '문장 ${reader.index + 1} / $n 읽는 중 · 문장을 누르면 거기부터 읽어요',
-      ReaderState.paused => '문장 ${reader.index + 1} / $n에서 쉬는 중',
-    };
-    return Padding(
-      padding: const EdgeInsets.only(top: 6),
-      child: Text(text,
-          key: const Key('status'),
-          style: Theme.of(context).textTheme.bodySmall),
+    final from = reader.index + 1, to = reader.indexEnd;
+    final which = to > from ? '문장 $from~$to' : '문장 $from';
+    return ValueListenableBuilder<bool>(
+      valueListenable: app.fetching,
+      builder: (context, fetching, _) {
+        final text = switch (reader.state) {
+          ReaderState.idle =>
+            n == 0 ? '읽을 글을 넣어 주세요' : '읽기를 누르면 처음부터 읽어요',
+          ReaderState.playing => fetching
+              ? '$which / $n 음성 받는 중…'
+              : '$which / $n 읽는 중 · 문장을 누르면 거기부터 읽어요',
+          ReaderState.paused => '$which / $n에서 쉬는 중',
+        };
+        return Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text(text, key: const Key('status'), style: theme.textTheme.bodySmall),
+        );
+      },
     );
   }
 

@@ -2,16 +2,20 @@ import 'package:flutter/foundation.dart';
 import 'package:ko_text/ko_text.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../engines/azure_client.dart';
+import '../engines/gemini_client.dart';
 import '../reader/sample_text.dart';
+import 'key_store.dart';
 
-/// 읽기 엔진 종류. Azure·Gemini는 다음 단계에서 붙입니다.
+/// 읽기 엔진 종류.
 enum EngineKind { device, azure, gemini }
 
 /// 앱 설정과 입력 글. 바꾸는 즉시 기기에 저장해서 앱을 다시 켜도 남습니다.
 ///
 /// 저장 이름은 웹 페이지(localStorage의 `tts.*`)와 같게 맞췄습니다.
+/// Azure·Gemini 키만은 [KeyStore](휴대폰 보안 저장소)에 따로 둡니다.
 class AppSettings extends ChangeNotifier {
-  AppSettings._(this._prefs) {
+  AppSettings._(this._prefs, this._keys, this._azKey, this._gmKey) {
     _text = _get('text') ?? sampleText;
     _normalize = (_get('norm') ?? '1') == '1';
     _dict = _get('dict') ?? defaultReadingDict;
@@ -19,16 +23,37 @@ class AppSettings extends ChangeNotifier {
     _pitch = _num('pitch', 1, minPitch, maxPitch);
     _gap = _num('gap', 0, 0, maxGap);
     _gender = _get('g') == 'M' ? 'M' : 'F';
-    _voiceF = _get('vF') ?? '';
-    _voiceM = _get('vM') ?? '';
     _engine = EngineKind.values.firstWhere((e) => e.name == _get('engine'),
         orElse: () => EngineKind.device);
-    // 아직 쓸 수 없는 엔진이 저장돼 있으면 기기 음성으로.
-    if (!isAvailable(_engine)) _engine = EngineKind.device;
+    _azRegion = _get('azRegion') ?? AzureClient.defaultRegion;
+    final m = _get('gmModel') ?? '';
+    _gmModel = GeminiClient.models.any((x) => x.id == m)
+        ? m
+        : GeminiClient.models.first.id;
+    final st = _get('gmStyle') ?? 'anchor';
+    _gmStyle = GeminiClient.styles.any((x) => x.id == st) ? st : 'anchor';
+    _gmCustom = _get('gmCustom') ?? '';
   }
 
-  static Future<AppSettings> load() async =>
-      AppSettings._(await SharedPreferences.getInstance());
+  static const azKeyName = 'tts.azKey';
+  static const gmKeyName = 'tts.gmKey';
+
+  static Future<AppSettings> load({KeyStore keys = const SecureKeyStore()}) async {
+    final prefs = await SharedPreferences.getInstance();
+    Future<String> read(String n) async {
+      try {
+        return await keys.read(n) ?? '';
+      } catch (_) {
+        // 보안 저장소를 못 읽으면(백업 복원 등) 키를 다시 넣게 합니다.
+        return '';
+      }
+    }
+
+    return AppSettings._(
+        prefs, keys, await read(azKeyName), await read(gmKeyName));
+  }
+
+  final KeyStore _keys;
 
   static const minRate = 0.6, maxRate = 1.6;
   static const minPitch = 0.6, maxPitch = 1.4;
@@ -108,30 +133,79 @@ class AppSettings extends ChangeNotifier {
     _set('g', _gender);
   }
 
-  late String _voiceF;
-  late String _voiceM;
-
-  /// 성별마다 고른 목소리 이름. 없으면 ''.
-  String voiceFor(String g) => g == 'M' ? _voiceM : _voiceF;
-  void setVoiceFor(String g, String name) {
-    if (g == 'M') {
-      _voiceM = name;
-      _set('vM', name);
-    } else {
-      _voiceF = name;
-      _set('vF', name);
-    }
+  /// 목소리 저장 이름: 기기 음성은 vF·vM, Azure는 azF·azM, Gemini는 gmF·gmM.
+  String _voiceKey(String g) {
+    final p = switch (_engine) {
+      EngineKind.device => 'v',
+      EngineKind.azure => 'az',
+      EngineKind.gemini => 'gm',
+    };
+    return '$p${g == 'M' ? 'M' : 'F'}';
   }
+
+  /// 지금 엔진에서 성별마다 고른 목소리 이름. 없으면 ''.
+  String voiceFor(String g) => _get(_voiceKey(g)) ?? '';
+  void setVoiceFor(String g, String name) => _set(_voiceKey(g), name);
 
   late EngineKind _engine;
   EngineKind get engine => _engine;
   set engine(EngineKind v) {
-    if (!isAvailable(v)) return;
     _engine = v;
     _set('engine', v.name);
   }
 
-  static bool isAvailable(EngineKind e) => e == EngineKind.device;
+  late String _azRegion;
+
+  /// Azure 지역(예: koreacentral).
+  String get azRegion => _azRegion;
+  set azRegion(String v) {
+    _azRegion = v.trim().toLowerCase();
+    _set('azRegion', _azRegion);
+  }
+
+  String _azKey;
+  String get azKey => _azKey;
+  set azKey(String v) {
+    _azKey = v.trim();
+    _keys.write(azKeyName, _azKey);
+    notifyListeners();
+  }
+
+  String _gmKey;
+  String get gmKey => _gmKey;
+  set gmKey(String v) {
+    _gmKey = v.trim();
+    _keys.write(gmKeyName, _gmKey);
+    notifyListeners();
+  }
+
+  late String _gmModel;
+  String get gmModel => _gmModel;
+  set gmModel(String v) {
+    _gmModel = GeminiClient.model(v).id;
+    _set('gmModel', _gmModel);
+  }
+
+  late String _gmStyle;
+
+  /// 말투 id(anchor, pt, guide, friendly, none, custom).
+  String get gmStyle => _gmStyle;
+  set gmStyle(String v) {
+    _gmStyle = v;
+    _set('gmStyle', v);
+  }
+
+  late String _gmCustom;
+
+  /// '직접 입력' 말투 글.
+  String get gmCustom => _gmCustom;
+  set gmCustom(String v) {
+    _gmCustom = v;
+    _set('gmCustom', v);
+  }
+
+  /// Gemini에 보낼 말투 지시문.
+  String get gmStyleText => GeminiClient.styleText(_gmStyle, _gmCustom);
 
   /// 화면에 보일 값들.
   static String rateLabel(double v) => '${_fmt(v)}배';

@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ko_text/ko_text.dart';
 import 'package:read_aloud/reader/reader_controller.dart';
 import 'package:read_aloud/engines/speech_engine.dart';
 
@@ -119,8 +120,80 @@ void main() {
     await r.play();
     e.finish(SpeakEnd.error);
     await settle();
-    expect(r.state, ReaderState.idle);
+    // 쉬는 상태로 두어서, 고친 뒤 이어 읽기를 누르면 그 문장부터.
+    expect(r.state, ReaderState.paused);
     expect(r.logs.last, contains('오류'));
+    expect(r.errorText, contains('다시 읽기'));
+    await r.resume();
+    expect(r.errorText, isNull);
+    expect(e.spoken.last.trim(), '첫째 문장입니다.');
+  });
+
+  group('Azure·Gemini 같은 엔진', () {
+    const para = '하나입니다. 둘[쉼]입니다. 셋입니다.\n\n넷째 문단입니다.';
+
+    test('쉼 기호를 살려 문장 하나씩, 다음 문장을 미리 알려 줌', () async {
+      final e = FakeCloudEngine();
+      final r = ReaderController(e);
+      await r.setText(para);
+      await r.play();
+      expect(e.spoken.single, '하나입니다.');
+      expect(e.prepared.last, '둘$pauseMark입니다.');
+      expect(r.indexEnd, 1);
+      e.finish();
+      await settle();
+      expect(e.spoken.last, '둘$pauseMark입니다.');
+      expect(r.sentences[1].text, isNot(contains(pauseMark)));
+    });
+
+    test('Gemini처럼 묶으면 같은 문단만 한 번에, 묶음을 함께 표시', () async {
+      final e = FakeCloudEngine(group: 300);
+      final r = ReaderController(e)..gap = const Duration(milliseconds: 400);
+      await r.setText(para);
+      await r.play();
+      // 문장 사이 쉼 0.4초 → 짧은 쉼 기호로 잇기.
+      expect(e.spoken.single,
+          '하나입니다.$pauseMark둘$pauseMark입니다.$pauseMark셋입니다.');
+      expect(e.prepared.last, '넷째 문단입니다.');
+      expect((r.index, r.indexEnd), (0, 3));
+      e.finish();
+      await Future<void>.delayed(const Duration(milliseconds: 450));
+      expect(e.spoken.last, '넷째 문단입니다.');
+      expect((r.index, r.indexEnd), (3, 4));
+      expect(e.prepared.last, isNull);
+      expect(r.logs.any((l) => l.contains('문장 1~3/4 읽음')), isTrue);
+    });
+
+    test('묶음은 글자 수를 넘지 않게 나눔', () async {
+      final e = FakeCloudEngine(group: 16);
+      final r = ReaderController(e);
+      await r.setText('가나다라마바. 사아자차카. 타파하.');
+      expect(r.groupEnd(0), 2);
+      expect(r.groupEnd(2), 3);
+    });
+
+    test('오류 안내를 보이고 쉬었다가, 이어 읽기는 그 묶음 처음부터', () async {
+      final e = FakeCloudEngine(group: 300)..error = 'Gemini 요청 한도에 걸렸어요.';
+      final r = ReaderController(e);
+      await r.setText(para);
+      await r.play(3);
+      e.finish(SpeakEnd.error);
+      await settle();
+      expect(r.state, ReaderState.paused);
+      expect(r.errorText, 'Gemini 요청 한도에 걸렸어요.');
+      await r.resume();
+      expect(e.spoken.last, '넷째 문단입니다.');
+    });
+
+    test('다음 버튼은 묶음 다음 문장으로', () async {
+      final e = FakeCloudEngine(group: 300);
+      final r = ReaderController(e);
+      await r.setText(para);
+      await r.play();
+      await r.next();
+      expect(r.index, 3);
+      expect(e.spoken.last, '넷째 문단입니다.');
+    });
   });
 
   test('정지하면 처음 상태로, 끝까지 읽은 뒤 재생하면 처음부터', () async {

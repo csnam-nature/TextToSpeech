@@ -5,6 +5,7 @@ import 'package:read_aloud/app_state.dart';
 import 'package:read_aloud/engines/speech_engine.dart';
 import 'package:read_aloud/reader/reader_controller.dart';
 import 'package:read_aloud/settings/app_settings.dart';
+import 'package:read_aloud/settings/key_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_engine.dart';
@@ -30,7 +31,7 @@ Future<(FakeEngine, AppState)> pumpApp(
       'network_required': '1'
     }),
   ]);
-  final settings = await AppSettings.load();
+  final settings = await AppSettings.load(keys: MemoryKeyStore());
   final app = AppState(settings: settings, reader: ReaderController(engine));
   await app.loadVoices();
   await tester.pumpWidget(ReadAloudApp(app: app));
