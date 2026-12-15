@@ -62,7 +62,7 @@
   function ssml(text, voice, rate, pitch) {
     return "<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='ko-KR'>" +
       "<voice name='" + xml(voice) + "'><prosody rate='" + pct((rate - 1) * 100) + "' pitch='" + pct((pitch - 1) * 50) + "'>" +
-      xml(text) + '</prosody></voice></speak>';
+      xml(text).replace(/\uE000/g, "<break time='400ms'/>").replace(/\uE001/g, "<break time='1000ms'/>") + '</prosody></voice></speak>';
   }
 
   /* 문장 하나를 MP3 Blob으로 */
