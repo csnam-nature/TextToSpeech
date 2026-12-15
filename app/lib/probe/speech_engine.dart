@@ -1,0 +1,66 @@
+import 'sentences.dart';
+
+/// 한 번의 speak가 어떻게 끝났는지.
+enum SpeakEnd { completed, cancelled, error }
+
+/// 읽는 중 단어 위치(말하는 글자 범위). 보낸 문자열 기준 위치.
+typedef WordCallback = void Function(int start, int end);
+
+/// 기기에 있는 목소리 하나. 플러그인이 준 값을 그대로 들고 다닙니다.
+class VoiceInfo {
+  VoiceInfo(Map<String, String> raw) : raw = Map.unmodifiable(raw);
+
+  final Map<String, String> raw;
+
+  String get name => raw['name'] ?? '';
+  String get locale => raw['locale'] ?? '';
+
+  /// 'F', 'M', 'U'
+  String get gender =>
+      guessGender('$name ${raw['identifier'] ?? ''}', gender: raw['gender']);
+
+  /// 안드로이드는 network_required, 웹은 이름의 Online/Natural로 판단.
+  bool get needsNetwork {
+    final n = raw['network_required'];
+    if (n != null) return n == '1' || n.toLowerCase() == 'true';
+    return RegExp(r'online|natural', caseSensitive: false).hasMatch(name);
+  }
+
+  String get label {
+    final g = switch (gender) { 'F' => '여성', 'M' => '남성', _ => '성별 모름' };
+    final extra = <String>[
+      g,
+      if (raw['quality'] != null) raw['quality']!,
+      if (needsNetwork) '인터넷 필요',
+    ];
+    return '$name (${extra.join(', ')})';
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is VoiceInfo && other.name == name && other.locale == locale;
+
+  @override
+  int get hashCode => Object.hash(name, locale);
+}
+
+/// 읽기 엔진. 지금은 기기 음성 하나지만, 다음 단계에서 Azure·Gemini도 이 틀을 씁니다.
+abstract class SpeechEngine {
+  String get description;
+
+  Future<void> init();
+
+  /// 한국어 목소리만.
+  Future<List<VoiceInfo>> koreanVoices();
+
+  Future<void> setVoice(VoiceInfo? voice);
+
+  /// 1.0이 보통 속도. 0.5~2.0.
+  Future<void> setSpeed(double speed);
+
+  /// [text]를 읽고, 끝나거나 멈춰지면 결과를 돌려줍니다.
+  Future<SpeakEnd> speak(String text, {WordCallback? onWord});
+
+  /// 지금 읽는 것을 멈춥니다. 돌아올 때는 진행 중이던 speak도 끝나 있습니다.
+  Future<void> stop();
+}

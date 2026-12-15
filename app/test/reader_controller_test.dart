@@ -1,0 +1,141 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:read_aloud/probe/reader_controller.dart';
+import 'package:read_aloud/probe/speech_engine.dart';
+
+import 'fake_engine.dart';
+
+Future<void> settle() => Future<void>.delayed(Duration.zero);
+
+void main() {
+  const text = '첫째 문장입니다. 둘째 문장은 조금 깁니다. 셋째로 끝납니다.';
+
+  test('처음부터 끝까지 차례대로 읽고 요약을 남김', () async {
+    final e = FakeEngine(autoComplete: true);
+    final r = ReaderController(e);
+    await r.setText(text);
+    await r.play();
+    for (var i = 0; i < 10; i++) {
+      await settle();
+    }
+    expect(e.spoken.map((s) => s.trim()),
+        ['첫째 문장입니다.', '둘째 문장은 조금 깁니다.', '셋째로 끝납니다.']);
+    expect(r.state, ReaderState.idle);
+    expect(r.lastRun, contains('끝까지 읽음: 3문장'));
+    expect(r.wordEvents, 8);
+  });
+
+  test('단어 알림이 오면 문장 안 위치를 알려 줌', () async {
+    final e = FakeEngine();
+    final r = ReaderController(e);
+    await r.setText(text);
+    await r.play();
+    e.sayWord('문장입니다');
+    expect(r.index, 0);
+    expect(r.word, (3, 8));
+    e.finish();
+    await settle();
+    expect(r.index, 1);
+    expect(r.word, isNull);
+  });
+
+  test('일시정지 후 이어 읽기는 마지막 단어부터 다시 읽음', () async {
+    final e = FakeEngine();
+    final r = ReaderController(e);
+    await r.setText(text);
+    await r.play();
+    e.finish();
+    await settle();
+    e.sayWord('조금');
+    await r.pause();
+    await settle();
+    expect(r.state, ReaderState.paused);
+    expect(e.stops, 1);
+
+    await r.play(); // 일시정지 중 재생 = 이어 읽기
+    await settle();
+    expect(e.spoken.last, '조금 깁니다. ');
+    // 이어 읽은 부분의 위치도 원래 문장 기준으로 맞춤
+    e.sayWord('깁니다');
+    expect(r.word, (10, 13));
+
+    // 한 번 더 멈추고 이어 읽기
+    await r.pause();
+    await r.resume();
+    await settle();
+    expect(e.spoken.last, '깁니다. ');
+
+    // 단어 알림이 오기 전에 다시 멈춰도 같은 자리에서 이어 읽음
+    await r.pause();
+    await r.resume();
+    await settle();
+    expect(e.spoken.last, '깁니다. ');
+  });
+
+  test('단어 알림이 없으면 그 문장 처음부터 다시 읽음', () async {
+    final e = FakeEngine();
+    final r = ReaderController(e);
+    await r.setText(text);
+    await r.play(1);
+    await r.pause();
+    await r.resume();
+    await settle();
+    expect(e.spoken.map((s) => s.trim()).toList(),
+        ['둘째 문장은 조금 깁니다.', '둘째 문장은 조금 깁니다.']);
+  });
+
+  test('누른 문장부터 읽고, 다음·이전 문장으로 옮김', () async {
+    final e = FakeEngine();
+    final r = ReaderController(e);
+    await r.setText(text);
+    await r.play(2);
+    expect(e.spoken.last.trim(), '셋째로 끝납니다.');
+    await r.previous();
+    await settle();
+    expect(r.index, 1);
+    expect(e.spoken.last.trim(), '둘째 문장은 조금 깁니다.');
+    await r.next();
+    await settle();
+    expect(r.index, 2);
+  });
+
+  test('시스템이 읽기를 끊으면 일시정지 상태로 바뀜', () async {
+    final e = FakeEngine();
+    final r = ReaderController(e);
+    await r.setText(text);
+    await r.play();
+    e.sayWord('문장입니다');
+    e.finish(SpeakEnd.cancelled);
+    await settle();
+    expect(r.state, ReaderState.paused);
+    await r.resume();
+    await settle();
+    expect(e.spoken.last, '문장입니다. ');
+  });
+
+  test('오류가 나면 멈추고 기록에 남김', () async {
+    final e = FakeEngine();
+    final r = ReaderController(e);
+    await r.setText(text);
+    await r.play();
+    e.finish(SpeakEnd.error);
+    await settle();
+    expect(r.state, ReaderState.idle);
+    expect(r.logs.last, contains('오류'));
+  });
+
+  test('정지하면 처음 상태로, 끝까지 읽은 뒤 재생하면 처음부터', () async {
+    final e = FakeEngine(autoComplete: true);
+    final r = ReaderController(e);
+    await r.setText(text);
+    await r.play();
+    for (var i = 0; i < 10; i++) {
+      await settle();
+    }
+    e.autoComplete = false;
+    await r.play();
+    expect(r.index, 0);
+    expect(e.spoken.last.trim(), '첫째 문장입니다.');
+    await r.stop();
+    expect(r.state, ReaderState.idle);
+  });
+}

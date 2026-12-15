@@ -1,35 +1,71 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-
 import 'package:read_aloud/main.dart';
+import 'package:read_aloud/probe/reader_controller.dart';
+import 'package:read_aloud/probe/speech_engine.dart';
+
+import 'fake_engine.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  const text = '첫째 문장입니다. 둘째 문장입니다.\n셋째 문단입니다.';
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+  Future<(FakeEngine, ReaderController)> pumpApp(WidgetTester tester) async {
+    final engine = FakeEngine(voices: [
+      VoiceInfo({'name': 'ko-kr-x-ism-local', 'locale': 'ko-KR'}),
+      VoiceInfo({'name': 'ko-kr-x-kod-network', 'locale': 'ko-KR', 'network_required': '1'}),
+    ]);
+    final reader = ReaderController(engine);
+    await reader.setText(text);
+    await tester.pumpWidget(ReadAloudApp(reader: reader, initialText: text));
+    await tester.pumpAndSettle();
+    return (engine, reader);
+  }
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
-
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+  testWidgets('문장 목록과 목소리 수를 보여 줌', (tester) async {
+    await pumpApp(tester);
+    expect(find.text('읽기 시험 (2단계)'), findsOneWidget);
+    expect(find.text('한국어 목소리 2개 (여성 1, 남성 1)'), findsOneWidget);
+    expect(find.byKey(const Key('sentence-0')), findsOneWidget);
+    expect(find.byKey(const Key('sentence-2')), findsOneWidget);
   });
 
-  testWidgets('앱 제목이 한국어로 보임', (WidgetTester tester) async {
-    await tester.pumpWidget(const MyApp());
-    expect(find.text('문장 읽어 주기 (준비 단계 예제)'), findsOneWidget);
+  testWidgets('읽기를 누르면 첫 문장을 읽고 상태가 바뀜', (tester) async {
+    final (engine, reader) = await pumpApp(tester);
+    await tester.tap(find.byKey(const Key('play')));
+    await tester.pump();
+    expect(engine.spoken.single.trim(), '첫째 문장입니다.');
+    expect(find.textContaining('읽는 중 · 문장 1/3'), findsOneWidget);
+
+    engine.sayWord('문장입니다');
+    await tester.pump();
+    expect(find.textContaining('단어 알림 1회'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('play'))); // 일시정지
+    await tester.pump();
+    expect(reader.state, ReaderState.paused);
+    expect(find.textContaining('일시정지 · 문장 1/3'), findsOneWidget);
+  });
+
+  testWidgets('문장을 누르면 그 문장부터 읽음', (tester) async {
+    final (engine, _) = await pumpApp(tester);
+    await tester.tap(find.byKey(const Key('sentence-2')));
+    await tester.pump();
+    expect(engine.spoken.single.trim(), '셋째 문단입니다.');
+  });
+
+  testWidgets('넓은 화면(태블릿 가로)에서도 넘침 없이 그려짐', (tester) async {
+    tester.view.physicalSize = const Size(2048, 1536);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    await pumpApp(tester);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('좁은 화면(작은 휴대폰)에서도 넘침 없이 그려짐', (tester) async {
+    tester.view.physicalSize = const Size(720, 1280);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    await pumpApp(tester);
+    expect(tester.takeException(), isNull);
   });
 }
