@@ -64,6 +64,11 @@ flutter run              # 기기 선택 후 설치·실행 (처음은 Gradle �
 
 화면 위에 "읽기 시험 (2단계)"가 나오면 실행된 것입니다. 홈 화면 아이콘 이름은 "문장 읽어 주기"입니다.
 
+### 빌드가 실패할 때
+
+- `Could not close incremental caches`: 프로젝트가 D: 같은 다른 드라이브에 있고 Flutter 패키지 캐시는 C:에 있을 때 Windows에서 나는 Kotlin 오류입니다. `android/gradle.properties`에 `kotlin.incremental=false`를 넣어 두었으니, 최신 브랜치를 받은 뒤 `flutter clean`, `flutter pub get`, `flutter run` 순서로 다시 해 보세요. 그래도 나면 저장소를 C: 드라이브로 옮겨 주세요.
+- `plugins that apply Kotlin Gradle Plugin (KGP): flutter_tts` 경고: 지금은 경고일 뿐이고 빌드는 됩니다. flutter_tts 최신판(4.2.5)이 아직 새 방식으로 바뀌지 않아서 나는 것이라, 앱 쪽에서 할 일은 없습니다. 나중 Flutter 버전에서 막히면 그때 패키지 갱신이나 대체를 정합니다.
+
 ### 다른 사람 휴대폰에 설치할 파일 만들기 (선택)
 
 ```powershell
