@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:read_aloud/probe/reader_controller.dart';
-import 'package:read_aloud/probe/speech_engine.dart';
+import 'package:read_aloud/reader/reader_controller.dart';
+import 'package:read_aloud/engines/speech_engine.dart';
 
 import 'fake_engine.dart';
 
@@ -163,5 +163,52 @@ void main() {
     expect(r.sentences.single.text, '오씨피피 서버');
     await r.setReading(dict: 'OCPP=오시피피');
     expect(r.sentences.single.text, '오시피피 서버');
+  });
+
+  test('문장 사이 쉼: 쉬는 동안에는 다음 문장을 아직 읽지 않음', () async {
+    final e = FakeEngine();
+    final r = ReaderController(e)..gap = const Duration(milliseconds: 50);
+    await r.setText(text);
+    await r.play();
+    await settle();
+    e.finish();
+    await settle();
+    expect(e.spoken.length, 1, reason: '쉬는 중');
+    expect(r.index, 1);
+    await Future<void>.delayed(const Duration(milliseconds: 80));
+    expect(e.spoken.length, 2);
+    expect(e.spoken.last.trim(), '둘째 문장은 조금 깁니다.');
+  });
+
+  test('쉬는 동안 일시정지하면 다음 문장 처음부터 이어 읽음', () async {
+    final e = FakeEngine();
+    final r = ReaderController(e)..gap = const Duration(milliseconds: 50);
+    await r.setText(text);
+    await r.play();
+    await settle();
+    e.sayWord('문장입니다');
+    e.finish();
+    await settle();
+    await r.pause();
+    await Future<void>.delayed(const Duration(milliseconds: 80));
+    expect(e.spoken.length, 1, reason: '일시정지 중에는 읽지 않음');
+    await r.resume();
+    await settle();
+    expect(e.spoken.last.trim(), '둘째 문장은 조금 깁니다.');
+  });
+
+  test('읽는 단어를 원문 위치로 옮겨 알려 줌', () async {
+    final e = FakeEngine();
+    final r = ReaderController(e);
+    await r.setText('요금은 15,000원입니다.');
+    await r.play();
+    await settle();
+    expect(e.spoken.single, contains('만 오천'));
+    e.sayWord('만 오천');
+    final (s, t) = r.originalWord!;
+    expect(r.originalSentences[0].text.substring(s, t), contains('15,000'));
+    e.sayWord('입니다');
+    final (s2, t2) = r.originalWord!;
+    expect(r.originalSentences[0].text.substring(s2, t2), '입니다');
   });
 }

@@ -2,11 +2,12 @@ import 'package:audio_service/audio_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'probe/background.dart';
-import 'probe/flutter_tts_engine.dart';
-import 'probe/probe_page.dart';
-import 'probe/reader_controller.dart';
-import 'probe/sample_text.dart';
+import 'app.dart';
+import 'app_state.dart';
+import 'engines/flutter_tts_engine.dart';
+import 'playback/background.dart';
+import 'reader/reader_controller.dart';
+import 'settings/app_settings.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -20,7 +21,17 @@ Future<void> main() async {
   } catch (e) {
     reader.log('음성 준비 실패: $e');
   }
-  await reader.setText(sampleText);
+  final settings = await AppSettings.load();
+  final app = AppState(
+    settings: settings,
+    reader: reader,
+    android: !kIsWeb && defaultTargetPlatform == TargetPlatform.android,
+  );
+  await app.loadVoices();
+  // 웹은 목소리 목록이 늦게 채워지는 경우가 있어 한 번 더 물어봄.
+  if (kIsWeb && app.voices.isEmpty) {
+    Future<void>.delayed(const Duration(milliseconds: 800), app.loadVoices);
+  }
 
   if (!kIsWeb) {
     try {
@@ -44,25 +55,5 @@ Future<void> main() async {
     reader.log('잠금 화면 연결 실패: $e');
   }
 
-  runApp(ReadAloudApp(reader: reader));
-}
-
-class ReadAloudApp extends StatelessWidget {
-  const ReadAloudApp({super.key, required this.reader, this.initialText = sampleText});
-
-  final ReaderController reader;
-  final String initialText;
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: '문장 읽어 주기',
-      theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: Colors.teal)),
-      darkTheme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-            seedColor: Colors.teal, brightness: Brightness.dark),
-      ),
-      home: ProbePage(reader: reader, initialText: initialText),
-    );
-  }
+  runApp(ReadAloudApp(app: app));
 }

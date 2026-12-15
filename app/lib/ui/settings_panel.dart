@@ -1,0 +1,259 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../app_state.dart';
+import '../engines/speech_engine.dart';
+import '../settings/app_settings.dart';
+import '../settings/voices.dart';
+import 'dictionary_page.dart';
+import 'log_page.dart';
+
+/// 설정 화면 내용. 휴대폰에서는 따로 열리는 화면, 태블릿에서는 옆 칸이나 서랍에 들어갑니다.
+class SettingsPanel extends StatelessWidget {
+  const SettingsPanel({super.key, required this.app});
+
+  final AppState app;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: app,
+      builder: (context, _) => _build(context),
+    );
+  }
+
+  Widget _build(BuildContext context) {
+    final s = app.settings;
+    final theme = Theme.of(context);
+    final choice = app.voiceChoice;
+    final small = theme.textTheme.bodySmall
+        ?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      children: [
+        _title(context, '읽기 엔진'),
+        SegmentedButton<EngineKind>(
+          key: const Key('engine'),
+          segments: const [
+            ButtonSegment(value: EngineKind.device, label: Text('기기 음성')),
+            ButtonSegment(
+                value: EngineKind.azure, label: Text('Azure'), enabled: false),
+            ButtonSegment(
+                value: EngineKind.gemini, label: Text('Gemini'), enabled: false),
+          ],
+          selected: {s.engine},
+          onSelectionChanged: (v) => s.engine = v.first,
+        ),
+        const SizedBox(height: 4),
+        Text('Azure·Gemini는 다음 단계에서 붙여요.', style: small),
+        const SizedBox(height: 20),
+        _title(context, '목소리'),
+        SegmentedButton<String>(
+          key: const Key('gender'),
+          segments: [
+            ButtonSegment(
+                value: 'F',
+                label: Text('여성 · ${VoiceChoice.countLabel(app.voices, 'F')}')),
+            ButtonSegment(
+                value: 'M',
+                label: Text('남성 · ${VoiceChoice.countLabel(app.voices, 'M')}')),
+          ],
+          selected: {s.gender},
+          showSelectedIcon: false,
+          onSelectionChanged: (v) => s.gender = v.first,
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(child: _voiceMenu(choice)),
+            IconButton(
+              key: const Key('reloadVoices'),
+              tooltip: '목소리 다시 찾기',
+              icon: const Icon(Icons.refresh),
+              onPressed: app.loadVoices,
+            ),
+          ],
+        ),
+        if (choice.note != null) ...[
+          const SizedBox(height: 8),
+          Container(
+            key: const Key('voiceNote'),
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: choice.warn
+                  ? theme.colorScheme.errorContainer
+                  : theme.colorScheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(choice.note!,
+                style: TextStyle(
+                    color: choice.warn
+                        ? theme.colorScheme.onErrorContainer
+                        : theme.colorScheme.onSurfaceVariant)),
+          ),
+        ],
+        const SizedBox(height: 16),
+        _slider(
+          key: 'rate',
+          label: '속도',
+          value: s.rate,
+          text: AppSettings.rateLabel(s.rate),
+          min: AppSettings.minRate,
+          max: AppSettings.maxRate,
+          onChanged: (v) => s.rate = v,
+        ),
+        _slider(
+          key: 'pitch',
+          label: '음높이',
+          value: s.pitch,
+          text: AppSettings.pitchLabel(s.pitch),
+          min: AppSettings.minPitch,
+          max: AppSettings.maxPitch,
+          onChanged: (v) => s.pitch = v,
+        ),
+        _slider(
+          key: 'gap',
+          label: '문장 사이 쉼',
+          value: s.gap,
+          text: AppSettings.gapLabel(s.gap),
+          min: 0,
+          max: AppSettings.maxGap,
+          onChanged: (v) => s.gap = v,
+        ),
+        Text('문장 안에서는 [쉼], [긴 쉼]이라고 적으면 쉬어요.', style: small),
+        const SizedBox(height: 12),
+        const Divider(),
+        SwitchListTile(
+          key: const Key('normalize'),
+          contentPadding: EdgeInsets.zero,
+          title: const Text('숫자·날짜·금액·단위를 자연스럽게 읽기'),
+          subtitle: const Text('예: 15,000원 → 만 오천 원, 14:30 → 오후 두 시 삼십 분'),
+          value: s.normalize,
+          onChanged: (v) => s.normalize = v,
+        ),
+        ListTile(
+          key: const Key('openDictionary'),
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.menu_book_outlined),
+          title: const Text('읽기 사전'),
+          subtitle: Text('${dictEntries(s.dict).length}개 낱말을 바꿔 읽어요'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => DictionaryPage(settings: s))),
+        ),
+        ListTile(
+          key: const Key('openLog'),
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.receipt_long_outlined),
+          title: const Text('기록 보기'),
+          subtitle: const Text('읽기가 멈추거나 이상할 때 확인해요'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => LogPage(reader: app.reader))),
+        ),
+      ],
+    );
+  }
+
+  Widget _title(BuildContext context, String t) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Text(t, style: Theme.of(context).textTheme.titleMedium),
+      );
+
+  Widget _voiceMenu(VoiceChoice choice) {
+    if (app.voices.isEmpty) {
+      return const InputDecorator(
+        decoration: InputDecoration(border: OutlineInputBorder(), isDense: true),
+        child: Text('기기 기본 목소리'),
+      );
+    }
+    final word = choice.gender == 'M' ? '남성' : '여성';
+    DropdownMenuItem<String> header(String t) => DropdownMenuItem<String>(
+          enabled: false,
+          value: '#$t',
+          child: Text(t, style: const TextStyle(fontWeight: FontWeight.bold)),
+        );
+    DropdownMenuItem<String> item(VoiceInfo v) => DropdownMenuItem<String>(
+          value: v.name,
+          child: Text(v.label, overflow: TextOverflow.ellipsis),
+        );
+    Widget shown(VoiceInfo v) => Align(
+          alignment: Alignment.centerLeft,
+          child: Text(v.label, overflow: TextOverflow.ellipsis),
+        );
+    return InputDecorator(
+      decoration: const InputDecoration(
+          border: OutlineInputBorder(),
+          isDense: true,
+          contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 4)),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<String>(
+          key: const Key('voice'),
+          isExpanded: true,
+          value: choice.voice?.name,
+          items: [
+            if (choice.own.isNotEmpty) header('$word 목소리'),
+            for (final v in choice.own) item(v),
+            if (choice.rest.isNotEmpty) header('다른 목소리'),
+            for (final v in choice.rest) item(v),
+          ],
+          selectedItemBuilder: (_) => [
+            if (choice.own.isNotEmpty) const SizedBox.shrink(),
+            for (final v in choice.own) shown(v),
+            if (choice.rest.isNotEmpty) const SizedBox.shrink(),
+            for (final v in choice.rest) shown(v),
+          ],
+          onChanged: (name) {
+            if (name == null || name.startsWith('#')) return;
+            app.settings.setVoiceFor(app.settings.gender, name);
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _slider({
+    required String key,
+    required String label,
+    required double value,
+    required String text,
+    required double min,
+    required double max,
+    required ValueChanged<double> onChanged,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Text(label),
+            const Spacer(),
+            Text(text, key: Key('$key-value')),
+          ],
+        ),
+        Slider(
+          key: Key(key),
+          value: value.clamp(min, max),
+          min: min,
+          max: max,
+          divisions: ((max - min) * 10).round(),
+          label: text,
+          onChanged: onChanged,
+        ),
+      ],
+    );
+  }
+}
+
+/// 사전 글에서 올바른 줄만 순서대로 꺼냅니다.
+List<(String, String)> dictEntries(String text) {
+  final out = <(String, String)>[];
+  for (final line in text.split('\n')) {
+    final i = line.indexOf('=');
+    if (i < 1) continue;
+    final k = line.substring(0, i).trim();
+    if (k.isEmpty) continue;
+    out.add((k, line.substring(i + 1).trim()));
+  }
+  return out;
+}

@@ -3,6 +3,7 @@
 /// Flutter에 기대지 않는 순수 Dart 패키지라 PC에서 `dart test`로 바로 시험합니다.
 library;
 
+export 'src/align.dart';
 export 'src/marks.dart';
 export 'src/normalize.dart';
 export 'src/sentences.dart';

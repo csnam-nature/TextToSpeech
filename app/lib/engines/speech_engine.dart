@@ -20,6 +20,20 @@ class VoiceInfo {
       guessGender('$name ${raw['identifier'] ?? ''}', gender: raw['gender']);
 
   /// 안드로이드는 network_required, 웹은 이름의 Online/Natural로 판단.
+  /// 목소리 순서를 정하는 점수. 웹의 score()와 같은 기준.
+  int get score {
+    final n = name;
+    var s = 0;
+    if (RegExp(r'natural|online', caseSensitive: false).hasMatch(n)) s += 4;
+    if (RegExp(r'neural|premium|enhanced|향상|고품질', caseSensitive: false)
+        .hasMatch(n)) {
+      s += 2;
+    }
+    if (RegExp(r'compact', caseSensitive: false).hasMatch(n)) s -= 1;
+    if (needsNetwork) s += 1;
+    return s;
+  }
+
   bool get needsNetwork {
     final n = raw['network_required'];
     if (n != null) return n == '1' || n.toLowerCase() == 'true';
@@ -57,6 +71,9 @@ abstract class SpeechEngine {
 
   /// 1.0이 보통 속도. 0.5~2.0.
   Future<void> setSpeed(double speed);
+
+  /// 1.0이 보통 음높이. 0.1~2.0.
+  Future<void> setPitch(double pitch);
 
   /// [text]를 읽고, 끝나거나 멈춰지면 결과를 돌려줍니다.
   Future<SpeakEnd> speak(String text, {WordCallback? onWord});

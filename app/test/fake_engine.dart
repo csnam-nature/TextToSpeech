@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:read_aloud/probe/speech_engine.dart';
+import 'package:read_aloud/engines/speech_engine.dart';
 
 /// 시험용 가짜 엔진. 말한 문자열을 기록하고, 끝을 시험 코드가 정합니다.
 class FakeEngine implements SpeechEngine {
@@ -16,6 +16,7 @@ class FakeEngine implements SpeechEngine {
   WordCallback? _onWord;
   VoiceInfo? voice;
   double speed = 1.0;
+  double pitch = 1.0;
 
   bool get speaking => _pending != null;
 
@@ -33,6 +34,9 @@ class FakeEngine implements SpeechEngine {
 
   @override
   Future<void> setSpeed(double s) async => speed = s;
+
+  @override
+  Future<void> setPitch(double p) async => pitch = p;
 
   @override
   Future<SpeakEnd> speak(String text, {WordCallback? onWord}) async {

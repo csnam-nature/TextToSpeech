@@ -103,6 +103,13 @@ class FlutterTtsEngine implements SpeechEngine {
   }
 
   @override
+  Future<void> setPitch(double pitch) async {
+    // 안드로이드·iOS는 0.5~2.0만 받습니다.
+    final v = kIsWeb ? pitch.clamp(0.1, 2.0) : pitch.clamp(0.5, 2.0);
+    await _tts.setPitch(v.toDouble());
+  }
+
+  @override
   Future<SpeakEnd> speak(String text, {WordCallback? onWord}) async {
     if (_pending != null) await stop();
     final c = Completer<SpeakEnd>();

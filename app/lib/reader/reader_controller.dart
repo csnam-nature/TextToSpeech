@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import 'package:ko_text/ko_text.dart';
-import 'speech_engine.dart';
+import '../engines/speech_engine.dart';
 
 enum ReaderState { idle, playing, paused }
 
@@ -19,8 +19,7 @@ class ReaderController extends ChangeNotifier {
   final SpeechEngine engine;
   final DateTime Function() _now;
 
-  /// 읽을 문장(숫자 읽기·쉼 표시를 거친 글). 화면도 이 글을 보여 주므로
-  /// 단어 강조 위치가 읽는 글과 맞습니다.
+  /// 읽을 문장(숫자 읽기·쉼 표시를 거친 글). 엔진에 보내는 글입니다.
   List<Sentence> _sentences = const [];
   List<Sentence> get sentences => _sentences;
 
@@ -40,9 +39,26 @@ class ReaderController extends ChangeNotifier {
   int? _wordStart;
   int? _wordEnd;
 
-  /// 지금 문장 안에서 읽는 단어 범위. 알림이 없으면 null.
+  /// 지금 문장 안에서 읽는 단어 범위(읽는 글 기준). 알림이 없으면 null.
   (int, int)? get word =>
       _wordStart == null ? null : (_wordStart!, _wordEnd ?? _wordStart!);
+
+  final Map<int, OffsetMap> _maps = {};
+
+  /// [word]를 원문 문장 위치로 옮긴 범위. 화면은 원문을 보여 주므로 이 값을 씁니다.
+  (int, int)? get originalWord {
+    final w = word;
+    if (w == null || _index >= _original.length) return null;
+    final map = _maps.putIfAbsent(
+        _index,
+        () => OffsetMap.build(
+            _original[_index].text, _sentences[_index].text));
+    final r = map.map(w.$1, w.$2);
+    return r.$2 > r.$1 ? r : null;
+  }
+
+  /// 문장 사이에 쉬는 시간.
+  Duration gap = Duration.zero;
 
   ReaderState _state = ReaderState.idle;
   ReaderState get state => _state;
@@ -91,6 +107,7 @@ class ReaderController extends ChangeNotifier {
   }
 
   void _rebuild() {
+    _maps.clear();
     _original = splitSentences(_source);
     _sentences = [
       for (final s in _original)
@@ -198,6 +215,14 @@ class ReaderController extends ChangeNotifier {
           log('문장 ${_index + 1}/${_sentences.length} 읽음 ($secs초)');
           _index++;
           off = 0;
+          if (gap > Duration.zero && _index < _sentences.length) {
+            // 쉬는 동안 일시정지하면 다음 문장 처음부터 이어 읽습니다.
+            _wordStart = _wordEnd = null;
+            _chunkBase = 0;
+            notifyListeners();
+            await Future<void>.delayed(gap);
+            if (gen != _gen) return;
+          }
         case SpeakEnd.cancelled:
           // 우리가 멈추지 않았는데 끝남: 다른 앱·시스템이 끊은 경우.
           _state = ReaderState.paused;

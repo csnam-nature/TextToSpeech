@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
 
-import 'reader_controller.dart';
+import '../reader/reader_controller.dart';
 
 /// 잠금 화면·알림·이어폰 버튼과 읽기 진행을 잇는 연결부.
 class ReaderAudioHandler extends BaseAudioHandler {
@@ -72,7 +72,7 @@ class ReaderAudioHandler extends BaseAudioHandler {
       playing: playing,
     ));
     if (n > 0) {
-      final text = reader.sentences[i.clamp(0, n - 1)].text.trim();
+      final text = reader.originalSentences[i.clamp(0, n - 1)].text.trim();
       mediaItem.add(MediaItem(
         id: 'reader',
         title: text.length > 60 ? '${text.substring(0, 60)}…' : text,
