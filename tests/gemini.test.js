@@ -89,5 +89,13 @@ const blobBytes = async b => new Uint8Array(await b.arrayBuffer());
   assert.strictEqual(dv.getInt16(44 + 4, true), -32768);
   assert.strictEqual(GM.bytesToB64(new Uint8Array([1, 2, 3])), 'AQID');
   assert.strictEqual(GM.CONSENT_KO, '나는 이 음성의 소유자이며 구글이 이 음성을 사용하여 음성 합성 모델을 생성할 것을 허용합니다.');
+  // 7) Gemini 목소리가 아닌 이름(예: Azure 목소리)은 서버로 보내지 않음
+  const before = calls.length;
+  await assert.rejects(GM.synth('KEY', { model: 'gemini-3.8-flash-tts', voice: 'ko-KR-SunHiNeural', text: '안녕' }), e => e.kind === 'voice');
+  await assert.rejects(GM.test('KEY', { model: 'gemini-3.8-flash-tts', voice: 'ko-KR-InJoonNeural' }), e => e.kind === 'voice');
+  assert.strictEqual(calls.length, before);
+  assert.ok(GM.validVoice('Kore') && GM.validVoice('Charon') && GM.validVoice('voice_abc'));
+  assert.ok(!GM.validVoice('ko-KR-SunHiNeural') && !GM.validVoice('') && !GM.validVoice(undefined));
+  assert.ok(/Gemini 목소리가 아니에요/.test(GM.message(Object.assign(new Error('voice'), { kind: 'voice', detail: 'ko-KR-SunHiNeural' }))));
   console.log('gemini: 모든 시험 통과');
 })().catch(e => { console.error(e); process.exit(1); });

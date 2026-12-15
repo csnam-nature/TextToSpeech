@@ -17,6 +17,7 @@
 --line:light-dark(#dfe3ea,#2a303c);--panel:light-dark(#f3f5f8,#1a1f29);--booth:light-dark(#1f2633,#0b0e14);--air:#e5484d;--airsoft:light-dark(#fde8e8,#3a1a1c);--sel:light-dark(#1f2633,#e9ecf2);--selink:light-dark(#fff,#12151c)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden],.az[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip}
 header{background:var(--booth);color:#fff;padding:22px max(5vw,16px);display:flex;align-items:center;gap:16px;flex-wrap:wrap}
 h1{margin:0;font-size:clamp(24px,3.4vw,34px);line-height:1.1;font-weight:700;flex:1 1 auto}
@@ -291,6 +292,8 @@ function netEnd(i){
 }
 function gapMark(){const g=+gap.value;return g>=0.7?'  ':g>=0.3?'  ':' '}
 function netText(i,j){return parts.slice(i,j).map(p=>say(p.t).trim()).join(gapMark()).trim()}
+/* Gemini 기본 목소리 이름만 넘김. 다른 엔진의 목소리(예: Azure SunHi)가 남아 있으면 성별에 맞는 기본 목소리로 */
+function gmVoiceName(v){if(v&&v.gm)return v.voiceURI;return gender==='M'?'Charon':'Kore'}
 function gmStyle(){if(!GM)return'';const id=$('gmStyle').value;if(id==='custom')return $('gmCustom').value.trim();const s=GM.STYLES.find(x=>x.id===id);return s?s.style:''}
 function netKey(i,j){return engine==='gemini'?['gm',$('gmModel').value,vs.value,gmStyle(),netText(i,j)].join('|'):['az',vs.value,rate.value,pitch.value,shift(),say(parts[i].t).trim()].join('|')}
 function keyOk(){return engine==='azure'?!!$('azKey').value.trim():!!$('gmKey').value.trim()}
@@ -300,7 +303,7 @@ function netGet(i){
     const v=current();
     const p=(engine==='azure'
       ?AZ.synth($('azRegion').value,$('azKey').value.trim(),vs.value,say(parts[i].t).trim(),+rate.value,+pitch.value*shift())
-      :GM.synth($('gmKey').value.trim(),{model:$('gmModel').value,voice:vs.value,replicated:!!(v&&v.mine),text:netText(i,j),style:gmStyle()})
+      :GM.synth($('gmKey').value.trim(),{model:$('gmModel').value,voice:gmVoiceName(v),replicated:!!(v&&v.mine),text:netText(i,j),style:gmStyle()})
     ).then(b=>URL.createObjectURL(b));
     p.catch(()=>cache.delete(k));cache.set(k,p);
   }
@@ -437,7 +440,7 @@ $('gmTest').onclick=()=>{
   const key=$('gmKey').value.trim();if(!key)return explain();
   $('gmTest').disabled=true;$('gmTest').textContent='확인 중…';
   const v=current();
-  GM.test(key,{model:$('gmModel').value,voice:v&&!v.mine?v.voiceURI:'Kore'}).then(()=>{gmReady=true;note('연결됐어요. 이 키로 '+gmModel().label+' 모델을 쓸 수 있어요.')})
+  GM.test(key,{model:$('gmModel').value,voice:gmVoiceName(v)}).then(()=>{gmReady=true;note('연결됐어요. 이 키로 '+gmModel().label+' 모델을 쓸 수 있어요.')})
   .catch(e=>note(GM.message(e),true)).finally(()=>{$('gmTest').disabled=false;$('gmTest').textContent='연결 확인'});
 };
 /* 녹음 두 개: 참고 녹음(src), 동의 녹음(con) */

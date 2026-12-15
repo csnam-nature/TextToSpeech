@@ -118,8 +118,16 @@
     throw GeminiError('empty', 200, reason);
   }
 
+  /* 목소리 이름 확인: 기본 목소리 30개 또는 내 목소리 ID(voice_…, voicekey_…)만 허용 */
+  function validVoice(name) {
+    if (/^voice(key)?_/.test(String(name))) return true;
+    for (var i = 0; i < VOICES.length; i++) if (VOICES[i].name === name) return true;
+    return false;
+  }
+
   /* 문장(또는 문장 묶음) 하나를 WAV Blob으로 */
   function synth(key, o) {
+    if (!validVoice(o.voice)) return Promise.reject(GeminiError('voice', 0, String(o.voice)));
     return call(API + '/models/' + encodeURIComponent(model(o.model).id) + ':generateContent', key, { body: JSON.stringify(body(o)) })
       .then(function (json) { return new Blob([audioBytes(json)], { type: 'audio/wav' }); });
   }
@@ -212,8 +220,9 @@
       case 'auth': return 'Gemini API 키가 맞지 않아요. Google AI Studio의 API 키 화면에서 키를 다시 복사해 넣어 주세요.';
       case 'denied': return 'Gemini가 이 키로는 쓸 수 없다고 했어요. 키에 Gemini API 사용이 허용돼 있는지, 이 모델이나 기능을 쓸 수 있는 계정인지 확인해 주세요.' + (e.detail ? ' (' + e.detail + ')' : '');
       case 'limit': return 'Gemini 요청 한도에 걸렸어요. 무료 사용량은 1분·하루 요청 수에 제한이 있어요. 잠시 뒤 다시 시도하거나 다른 모델을 골라 보세요.';
+      case 'voice': return '"' + e.detail + '"은(는) Gemini 목소리가 아니에요. 음성 엔진에서 Gemini를 고른 뒤 목소리 목록에서 다시 골라 주세요.';
       case 'model': return '이 모델을 찾지 못했어요. 모델 목록에서 다른 모델을 골라 주세요.';
-      case 'bad': return 'Gemini가 요청을 거절했어요. ' + (e.detail || '문장이나 설정에 문제가 있을 수 있어요.');
+      case 'bad': return 'Gemini가 요청을 거절했어요. 목소리·모델·말투 설정을 확인해 주세요.' + (e.detail ? ' (' + e.detail + ')' : '');
       case 'empty': return 'Gemini가 음성을 돌려주지 않았어요' + (e.detail ? ' (' + e.detail + ')' : '') + '. 문장을 조금 바꾸거나 다시 시도해 주세요.';
       case 'network': return 'Gemini에 연결하지 못했어요. 인터넷 연결을 확인해 주세요. claude.ai 미리보기 페이지 안에서는 외부 연결이 막혀 있으니, 저장소의 web/index.html 파일을 직접 열어 주세요.';
       default: return 'Gemini 음성을 만들지 못했어요 (' + (e && e.status) + (e && e.detail ? ', ' + e.detail : '') + ').';
@@ -222,7 +231,7 @@
 
   var api = {
     MODELS: MODELS, VOICES: VOICES, STYLES: STYLES, CONSENT_KO: CONSENT_KO,
-    model: model, body: body, synth: synth, test: test, audioBytes: audioBytes, wavFromPcm16: wavFromPcm16,
+    model: model, body: body, validVoice: validVoice, synth: synth, test: test, audioBytes: audioBytes, wavFromPcm16: wavFromPcm16,
     createVoice: createVoice, listMyVoices: listMyVoices, deleteVoice: deleteVoice,
     encodeWav: encodeWav, toWav24k: toWav24k, fileToWav: fileToWav, Recorder: Recorder, bytesToB64: bytesToB64,
     markPauses: markPauses, pauseTags: pauseTags, stripPauses: stripPauses, message: message
