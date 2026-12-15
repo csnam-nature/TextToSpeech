@@ -3,6 +3,11 @@
 한 페이지 분량의 한국어 문장을 입력하고 **여성·남성 화자**를 골라 자연스럽게 읽어 주는 웹 페이지입니다.
 PC와 휴대폰 브라우저에서 설치 없이 동작하며, 브라우저에 내장된 Web Speech API(`speechSynthesis`)를 사용합니다.
 
+## 휴대폰 앱 (Flutter, 진행 중)
+
+같은 기능을 안드로이드·iOS 앱으로 옮기는 작업은 `app/` 폴더에서 단계별 브랜치로 진행합니다.
+설치·실행 방법은 [app/README.md](app/README.md)에 있습니다.
+
 ## 사용 방법
 
 1. `web/index.html`을 브라우저(Edge, Chrome, Safari)로 엽니다.
