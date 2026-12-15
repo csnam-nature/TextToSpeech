@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>문장 읽어 주기</title>
-<meta name="claude:search" content="한 페이지 분량의 한국어 문장을 붙여 넣고 여성 또는 남성 목소리를 골라 소리 내어 읽게 하는 텍스트 음성 변환(TTS) 도구입니다. 속도와 음높이를 조절하고, 재생·일시정지·정지를 할 수 있으며, 읽는 문장을 강조해 보여 줍니다. PC와 휴대폰 브라우저에서 설치 없이 기기의 음성 합성 기능을 씁니다.">
+<meta name="claude:search" content="한 페이지 분량의 한국어 문장을 붙여 넣고 여성 또는 남성 목소리를 골라 소리 내어 읽게 하는 텍스트 음성 변환(TTS) 도구입니다. 숫자·날짜·금액·단위를 한글 읽기로 바꿔 자연스럽게 읽고, 속도와 음높이를 조절하고, 재생·일시정지·정지를 할 수 있으며, 읽는 문장을 강조해 보여 줍니다. PC와 휴대폰 브라우저에서 설치 없이 기기의 음성 합성 기능을 씁니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -53,6 +53,11 @@ input[type=range]{width:100%;accent-color:var(--air);height:32px}
 .tips{grid-column:1/-1;border-top:1px solid var(--line);padding-top:20px;color:var(--mute);font-size:15px}
 .tips h2{font-size:17px;color:var(--ink);margin:0 0 8px}
 .tips ul{margin:0;padding-left:20px}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:15px;cursor:pointer}.chk input{width:20px;height:20px;margin-top:2px;accent-color:var(--air);flex:none}
+details summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--mute);min-height:32px}
+#dict{width:100%;min-height:96px;margin-top:6px;font:14px/1.6 ui-monospace,Consolas,monospace;border:1px solid var(--line);border-radius:9px;padding:8px 10px;background:var(--bg);color:var(--ink)}
+.prev{border:1px dashed var(--line);border-radius:12px;padding:14px 18px;white-space:pre-wrap;font-size:16px;line-height:1.8;background:var(--panel)}
+.prev b{font-weight:600;font-size:13px;color:var(--mute);display:block;margin-bottom:4px}
 .ghost{border:0;background:none;color:var(--ink);text-decoration:underline;font:inherit;font-size:13px;cursor:pointer;min-height:32px}
 @media(max-width:860px){main{grid-template-columns:minmax(0,1fr);padding-bottom:120px}.console{position:static}
  .play{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:10px max(4vw,12px) calc(10px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line)}
@@ -66,7 +71,8 @@ input[type=range]{width:100%;accent-color:var(--air);height:32px}
   <div class="bar"><span id="cnt">0자 · 0문장</span><span><button class="ghost" id="clr" type="button">지우기</button> <button class="ghost" id="smp" type="button">예시 문장 넣기</button></span></div>
   <textarea id="txt" aria-label="읽을 문장" placeholder="여기에 읽을 문장을 붙여 넣으세요. 한 페이지 분량까지 문장 단위로 끊어서 읽어요."></textarea>
   <div class="read" id="rd" hidden aria-label="읽는 중인 문장"></div>
-  <div class="bar"><span id="hint">문장을 누르면 그 문장부터 읽어요.</span></div>
+  <div class="bar"><span id="hint">문장을 누르면 그 문장부터 읽어요.</span><button class="ghost" id="pv" type="button">읽는 대로 보기</button></div>
+  <div class="prev" id="pvBox" hidden><b>실제로 읽는 문장 (숫자·기호를 한글로 바꾼 결과)</b><span id="pvT"></span></div>
  </section>
  <aside class="console">
   <div><div class="lbl">화자</div>
@@ -76,6 +82,8 @@ input[type=range]{width:100%;accent-color:var(--air);height:32px}
    </div></div>
   <div><label class="lbl" for="vs">목소리</label><select id="vs"></select></div>
   <div class="note" id="msg"></div>
+  <label class="chk"><input type="checkbox" id="norm" checked><span>숫자·날짜·금액·단위를 자연스럽게 읽기<br><small style="color:var(--mute)">예: 15,000원 → 만 오천 원, 3개 → 세 개, 14:30 → 오후 두 시 삼십 분</small></span></label>
+  <details><summary>읽기 사전 (단어=읽는 법)</summary><textarea id="dict" aria-label="읽기 사전" spellcheck="false"></textarea></details>
   <div><label class="lbl" for="rate"><span>속도</span><span id="rateV">1.0배</span></label><input type="range" id="rate" min="0.6" max="1.6" step="0.1" value="1"></div>
   <div><label class="lbl" for="pitch"><span>음높이</span><span id="pitchV">보통</span></label><input type="range" id="pitch" min="0.6" max="1.4" step="0.1" value="1"></div>
   <div class="play"><button type="button" id="go">▶ 읽기</button><button type="button" id="ps" disabled>일시정지</button><button type="button" id="st" disabled>정지</button></div>
@@ -90,12 +98,13 @@ input[type=range]{width:100%;accent-color:var(--air);height:32px}
   </ul>
  </section>
 </main>
+<script src="ko-normalize.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
 const S=window.speechSynthesis;
 const txt=$('txt'),rd=$('rd'),vs=$('vs'),msg=$('msg'),go=$('go'),ps=$('ps'),st=$('st'),rate=$('rate'),pitch=$('pitch');
-const SAMPLE='안녕하세요. 이 페이지는 입력한 문장을 자연스러운 목소리로 읽어 드려요.\n충전을 시작합니다. 충전 커넥터를 차량에 끝까지 연결해 주세요. 연결이 확인되면 결제 카드를 단말기에 대 주세요.\n충전 중에는 커넥터를 무리하게 당기지 마세요. 충전을 마치려면 화면의 종료 버튼을 누른 뒤, 커넥터를 분리해 제자리에 걸어 주세요.\n이용해 주셔서 감사합니다. 안전 운전하세요!';
+const SAMPLE='안녕하세요. 이 페이지는 입력한 문장을 자연스러운 목소리로 읽어 드려요.\n2026.12.15(화) 14:30 기준, 이 충전기의 요금은 1kWh당 324.4원이고 최대 100kW로 충전해요. 지금 배터리는 35%예요.\n충전을 시작합니다. 충전 커넥터를 차량에 끝까지 연결해 주세요. 연결이 확인되면 결제 카드를 단말기에 대 주세요.\n충전 중에는 커넥터를 무리하게 당기지 마세요. 충전을 마치려면 화면의 종료 버튼을 누른 뒤, 커넥터를 분리해 제자리에 걸어 주세요.\n이용해 주셔서 감사합니다. 안전 운전하세요!';
 const F=/sunhi|heami|yuna|jian|suhyun|sora|seoyeon|google 한국의|한국어 ?[12]\b|x-kob|x-ism|female|여성|woman/i;
 const M=/injoon|hyunsu|minsu|bongjin|gookmin|한국어 ?[34]\b|x-koc|x-kod|\bmale\b|남성|\bman\b/i;
 let voices=[],gender='F',chosen={F:'',M:''},parts=[],idx=0,state='idle',token=0,cur=null;
@@ -145,7 +154,7 @@ function explain(){
 function split(text){
   const out=[];
   text.split(/\n+/).forEach((para,pi,arr)=>{
-    const ss=para.match(/[^.!?…。]+[.!?…。]+["'”’)\]]*\s*|[^.!?…。]+$/g)||[];
+    const ss=para.match(/.*?[.!?…。]+["'”’)\]]*(?:\s+|$)|.+$/g)||[];
     ss.forEach((s,si)=>{
       let rest=s;
       while(rest.trim().length>140){
@@ -157,6 +166,10 @@ function split(text){
   });
   return out;
 }
+const NK=window.KoNormalize;
+const DICT_DEFAULT='OCPP=오씨피피\nWi-Fi=와이파이\napp=앱';
+function say(t){return $('norm').checked&&NK?NK.normalize(t,{dict:$('dict').value}):t}
+function preview(){$('pvT').textContent=say(txt.value)}
 function count(){const p=split(txt.value);$('cnt').textContent=txt.value.length.toLocaleString('ko-KR')+'자 · '+p.length+'문장'}
 function render(){
   rd.innerHTML='';
@@ -179,7 +192,7 @@ function speakFrom(i){
   const my=++token;S.cancel();idx=i;
   if(idx>=parts.length){finish();return}
   setState('play');mark();
-  const u=new SpeechSynthesisUtterance(parts[idx].t.trim());
+  const u=new SpeechSynthesisUtterance(say(parts[idx].t).trim());
   const v=current();if(v){u.voice=v;u.lang=v.lang}else u.lang='ko-KR';
   u.rate=+rate.value;u.pitch=Math.max(0.1,Math.min(2,+pitch.value*shift()));
   u.onend=()=>{if(my===token&&state==='play')speakFrom(idx+1)};
@@ -207,12 +220,15 @@ rate.oninput=()=>{$('rateV').textContent=(+rate.value).toFixed(1)+'배';store.se
 pitch.oninput=()=>{const p=+pitch.value;$('pitchV').textContent=p<0.95?'낮게 '+p.toFixed(1):p>1.05?'높게 '+p.toFixed(1):'보통';store.set('pitch',pitch.value)};
 rate.onchange=pitch.onchange=()=>{if(state==='play')speakFrom(idx)};
 rd.onclick=e=>{const s=e.target.closest('span');if(s)speakFrom(+s.dataset.i)};
-txt.oninput=()=>{count();store.set('text',txt.value)};
+txt.oninput=()=>{count();store.set('text',txt.value);if(!$('pvBox').hidden)preview()};
+$('pv').onclick=()=>{const b=$('pvBox');b.hidden=!b.hidden;$('pv').textContent=b.hidden?'읽는 대로 보기':'읽는 대로 닫기';if(!b.hidden)preview()};
+$('norm').onchange=()=>{store.set('norm',$('norm').checked?'1':'0');preview()};
+$('dict').oninput=()=>{store.set('dict',$('dict').value);preview()};
 $('smp').onclick=()=>{if(state!=='idle')finish();txt.value=SAMPLE;txt.oninput()};
 $('clr').onclick=()=>{if(state!=='idle')finish();txt.value='';txt.oninput();txt.focus()};
 window.addEventListener('pagehide',()=>{S&&S.cancel()});
 
-txt.value=store.get('text',SAMPLE);rate.value=store.get('rate','1');pitch.value=store.get('pitch','1');
+txt.value=store.get('text',SAMPLE);$('norm').checked=store.get('norm','1')==='1';$('dict').value=store.get('dict',DICT_DEFAULT);if(!NK)$('norm').disabled=true;rate.value=store.get('rate','1');pitch.value=store.get('pitch','1');
 rate.oninput();pitch.oninput();count();
 gender=store.get('g','F')==='M'?'M':'F';$('gF').setAttribute('aria-pressed',gender==='F');$('gM').setAttribute('aria-pressed',gender==='M');
 setState('idle');loadVoices();
