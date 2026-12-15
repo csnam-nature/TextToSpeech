@@ -1,7 +1,6 @@
 /// 문장 나누기와 목소리 성별 추정.
 ///
-/// 웹 페이지(web/index.html)의 split()·kind()를 그대로 옮긴 시험용 버전입니다.
-/// 정식 이식(숫자 정규화 포함)은 다음 단계의 ko_text 패키지에서 합니다.
+/// 웹 페이지(web/index.html)의 split()·kind()를 그대로 옮겼습니다.
 library;
 
 class Sentence {

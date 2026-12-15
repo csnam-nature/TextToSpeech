@@ -23,7 +23,7 @@ void main() {
 
   testWidgets('문장 목록과 목소리 수를 보여 줌', (tester) async {
     await pumpApp(tester);
-    expect(find.text('읽기 시험 (2단계)'), findsOneWidget);
+    expect(find.text('읽기 시험 (3단계)'), findsOneWidget);
     expect(find.text('한국어 목소리 2개 (여성 1, 남성 1)'), findsOneWidget);
     expect(find.byKey(const Key('sentence-0')), findsOneWidget);
     expect(find.byKey(const Key('sentence-2')), findsOneWidget);
@@ -67,5 +67,31 @@ void main() {
     addTearDown(tester.view.reset);
     await pumpApp(tester);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('숫자 시험 글을 넣으면 읽는 대로 바꾼 문장을 보여 주고, 읽는 대로 보기에 바뀐 문장이 나옴', (tester) async {
+    final (_, reader) = await pumpApp(tester);
+    await tester.tap(find.byIcon(Icons.article_outlined));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('숫자 시험 글 넣기'));
+    await tester.pumpAndSettle();
+    expect(reader.sentences.length, greaterThan(5));
+    expect(find.textContaining('만 오천 원'), findsWidgets);
+
+    await tester.tap(find.byKey(const Key('preview')));
+    await tester.pumpAndSettle();
+    expect(find.text('바뀐 문장 9개 / 전체 9개'), findsOneWidget);
+    expect(find.textContaining('→ '), findsWidgets);
+  });
+
+  testWidgets('숫자 읽기 스위치를 끄면 원문 그대로 보여 줌', (tester) async {
+    final (_, reader) = await pumpApp(tester);
+    await reader.setText('요금은 15,000원입니다.');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('만 오천 원'), findsWidgets);
+    await tester.tap(find.byKey(const Key('normalize')));
+    await tester.pumpAndSettle();
+    expect(reader.normalizeOn, isFalse);
+    expect(find.textContaining('15,000원'), findsWidgets);
   });
 }

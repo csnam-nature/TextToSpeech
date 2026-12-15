@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'reader_controller.dart';
+import 'sample_text.dart';
 import 'speech_engine.dart';
 
 /// 2단계 시험 화면: 목소리 목록, 문장 강조, 일시정지·이어 읽기, 잠금 화면 재생 기록.
@@ -98,6 +99,17 @@ class _ProbePageState extends State<ProbePage> with WidgetsBindingObserver {
     setState(() => _editing = false);
   }
 
+  Future<void> _showPreview() async {
+    await reader.stop();
+    if (!mounted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _PreviewSheet(reader: reader),
+    );
+  }
+
   static String _stateText(ReaderState s) => switch (s) {
         ReaderState.idle => '멈춤',
         ReaderState.playing => '읽는 중',
@@ -112,8 +124,26 @@ class _ProbePageState extends State<ProbePage> with WidgetsBindingObserver {
     }
     return Scaffold(
       appBar: AppBar(
-        title: const Text('읽기 시험 (2단계)'),
+        title: const Text('읽기 시험 (3단계)'),
         actions: [
+          IconButton(
+            key: const Key('preview'),
+            tooltip: '읽는 대로 보기',
+            icon: const Icon(Icons.compare_arrows),
+            onPressed: _editing ? null : _showPreview,
+          ),
+          PopupMenuButton<String>(
+            tooltip: '시험 글 넣기',
+            icon: const Icon(Icons.article_outlined),
+            onSelected: (v) async {
+              _text.text = v == 'num' ? numberSampleText : sampleText;
+              await _applyText();
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'num', child: Text('숫자 시험 글 넣기')),
+              PopupMenuItem(value: 'long', child: Text('긴 시험 글(2,000자) 넣기')),
+            ],
+          ),
           IconButton(
             tooltip: _editing ? '문장 보기' : '글 고치기',
             icon: Icon(_editing ? Icons.check : Icons.edit),
@@ -200,6 +230,16 @@ class _ProbePageState extends State<ProbePage> with WidgetsBindingObserver {
               },
             ),
           ],
+          Row(
+            children: [
+              const Expanded(child: Text('숫자·기호를 읽는 대로 바꾸기')),
+              Switch(
+                key: const Key('normalize'),
+                value: reader.normalizeOn,
+                onChanged: (v) => reader.setReading(normalizeOn: v),
+              ),
+            ],
+          ),
           Row(
             children: [
               Text('속도 ${_speed.toStringAsFixed(1)}배'),
@@ -375,6 +415,111 @@ class _ProbePageState extends State<ProbePage> with WidgetsBindingObserver {
             onPressed: _editing ? null : reader.next,
           ),
         ],
+      ),
+    );
+  }
+}
+
+
+/// 읽는 대로 보기: 원문과 실제로 읽는 글을 나란히 보여 주고, 읽기 사전을 고칩니다.
+class _PreviewSheet extends StatefulWidget {
+  const _PreviewSheet({required this.reader});
+  final ReaderController reader;
+
+  @override
+  State<_PreviewSheet> createState() => _PreviewSheetState();
+}
+
+class _PreviewSheetState extends State<_PreviewSheet> {
+  late final TextEditingController _dict =
+      TextEditingController(text: widget.reader.dict);
+  bool _onlyChanged = true;
+
+  @override
+  void dispose() {
+    _dict.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final r = widget.reader;
+    final scheme = Theme.of(context).colorScheme;
+    final rows = <(int, String, String)>[
+      for (var i = 0; i < r.sentences.length; i++)
+        (i, r.originalSentences[i].text.trim(), r.sentences[i].text.trim()),
+    ];
+    final changed = rows.where((e) => e.$2 != e.$3).length;
+    final shown = _onlyChanged ? rows.where((e) => e.$2 != e.$3).toList() : rows;
+    return SizedBox(
+      height: MediaQuery.sizeOf(context).height * 0.85,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+            16, 0, 16, 16 + MediaQuery.viewInsetsOf(context).bottom),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('읽는 대로 보기', style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 4),
+            Text(
+              r.normalizeOn
+                  ? '바뀐 문장 $changed개 / 전체 ${rows.length}개'
+                  : '숫자 읽기가 꺼져 있어 원문 그대로 읽어요 (바뀐 문장 $changed개)',
+              key: const Key('previewCount'),
+            ),
+            Row(
+              children: [
+                const Text('바뀐 문장만'),
+                Switch(
+                  value: _onlyChanged,
+                  onChanged: (v) => setState(() => _onlyChanged = v),
+                ),
+              ],
+            ),
+            const Divider(),
+            Expanded(
+              child: ListView.separated(
+                itemCount: shown.length,
+                separatorBuilder: (_, _) => const Divider(height: 16),
+                itemBuilder: (_, k) {
+                  final (i, before, after) = shown[k];
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('${i + 1}. $before',
+                          style: TextStyle(color: scheme.onSurfaceVariant)),
+                      if (before != after)
+                        Text('→ $after',
+                            style: const TextStyle(fontWeight: FontWeight.w600)),
+                    ],
+                  );
+                },
+              ),
+            ),
+            const Divider(),
+            const Text('읽기 사전 (한 줄에 하나씩, 단어=읽는 법)'),
+            TextField(
+              key: const Key('dict'),
+              controller: _dict,
+              minLines: 2,
+              maxLines: 4,
+              decoration: const InputDecoration(
+                  hintText: 'OCPP=오씨피피', isDense: true),
+            ),
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerRight,
+              child: FilledButton(
+                key: const Key('applyDict'),
+                onPressed: () async {
+                  await r.setReading(dict: _dict.text);
+                  if (mounted) setState(() {});
+                },
+                child: const Text('사전 적용'),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

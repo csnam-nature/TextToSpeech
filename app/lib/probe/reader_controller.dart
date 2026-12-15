@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
-import 'sentences.dart';
+import 'package:ko_text/ko_text.dart';
 import 'speech_engine.dart';
 
 enum ReaderState { idle, playing, paused }
@@ -19,8 +19,20 @@ class ReaderController extends ChangeNotifier {
   final SpeechEngine engine;
   final DateTime Function() _now;
 
+  /// 읽을 문장(숫자 읽기·쉼 표시를 거친 글). 화면도 이 글을 보여 주므로
+  /// 단어 강조 위치가 읽는 글과 맞습니다.
   List<Sentence> _sentences = const [];
   List<Sentence> get sentences => _sentences;
+
+  /// 고치기 전 원문 문장. [sentences]와 같은 순서·개수입니다.
+  List<Sentence> _original = const [];
+  List<Sentence> get originalSentences => _original;
+
+  String _source = '';
+  bool _normalizeOn = true;
+  bool get normalizeOn => _normalizeOn;
+  String _dict = defaultReadingDict;
+  String get dict => _dict;
 
   int _index = 0;
   int get index => _index;
@@ -60,11 +72,33 @@ class ReaderController extends ChangeNotifier {
 
   Future<void> setText(String text) async {
     await stop();
-    _sentences = splitSentences(text);
+    _source = text;
+    _rebuild();
     _index = 0;
     _finished = false;
     lastRun = null;
     notifyListeners();
+  }
+
+  /// 숫자 읽기 켜기·끄기와 읽기 사전을 바꿉니다. 읽던 문장 번호는 그대로 둡니다.
+  Future<void> setReading({bool? normalizeOn, String? dict}) async {
+    await stop();
+    if (normalizeOn != null) _normalizeOn = normalizeOn;
+    if (dict != null) _dict = dict;
+    _rebuild();
+    if (_index >= _sentences.length) _index = 0;
+    log('숫자 읽기 ${_normalizeOn ? '켬' : '끔'}, 사전 ${parseDict(_dict).length}줄');
+  }
+
+  void _rebuild() {
+    _original = splitSentences(_source);
+    _sentences = [
+      for (final s in _original)
+        Sentence(
+            stripPauses(
+                readingText(s.text, normalizeOn: _normalizeOn, dict: _dict)),
+            paragraphEnd: s.paragraphEnd),
+    ];
   }
 
   Future<void> play([int? from]) async {

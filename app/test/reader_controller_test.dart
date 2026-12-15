@@ -138,4 +138,30 @@ void main() {
     await r.stop();
     expect(r.state, ReaderState.idle);
   });
+
+  test('숫자를 읽는 대로 바꿔 읽고, 끄면 원문대로 읽음', () async {
+    final e = FakeEngine(autoComplete: true);
+    final r = ReaderController(e);
+    await r.setText('요금은 15,000원입니다. 사과 3개 [쉼] 배 2개.');
+    expect(r.sentences.map((s) => s.text.trim()),
+        ['요금은 만 오천 원입니다.', '사과 세 개 배 두 개.']);
+    expect(r.originalSentences.first.text.trim(), '요금은 15,000원입니다.');
+    await r.play();
+    for (var i = 0; i < 10; i++) {
+      await settle();
+    }
+    expect(e.spoken.first.trim(), '요금은 만 오천 원입니다.');
+
+    await r.setReading(normalizeOn: false);
+    expect(r.sentences.first.text.trim(), '요금은 15,000원입니다.');
+    expect(r.sentences.last.text.trim(), '사과 3개 배 2개.');
+  });
+
+  test('읽기 사전을 바꾸면 읽는 글도 바뀜', () async {
+    final r = ReaderController(FakeEngine());
+    await r.setText('OCPP 서버');
+    expect(r.sentences.single.text, '오씨피피 서버');
+    await r.setReading(dict: 'OCPP=오시피피');
+    expect(r.sentences.single.text, '오시피피 서버');
+  });
 }

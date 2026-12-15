@@ -1,8 +1,8 @@
 # 문장 읽어 주기 앱 (Flutter)
 
 웹 페이지 "문장 읽어 주기"(`web/`)를 안드로이드·iOS 앱으로 옮기는 Flutter 프로젝트입니다.
-지금은 **2단계 시험 앱** 상태입니다. 화면 한 장으로 기기 음성의 문장 강조와 화면이 꺼진 채 읽기를 시험합니다.
-시험 방법은 아래 "2단계 시험 앱 확인하기"에 있습니다.
+지금은 **3단계(숫자 읽기 옮기기)** 상태입니다. 2단계 시험 앱에 웹과 같은 숫자 읽기(15,000원 → 만 오천 원)를 붙였습니다.
+확인 방법은 아래 "3단계 숫자 읽기 확인하기"에, 2단계 시험 방법은 "2단계 시험 앱 확인하기"에 있습니다.
 
 | 항목 | 값 |
 | --- | --- |
@@ -44,12 +44,12 @@ flutter doctor
 ```powershell
 git clone https://github.com/csnam-nature/TextToSpeech.git
 cd TextToSpeech
-git checkout flutter/step2-probe
+git checkout flutter/step3-ko-text
 cd app
 flutter pub get
 ```
 
-이미 받아 두셨다면 `git fetch origin` 후 `git checkout flutter/step2-probe`만 하시면 됩니다.
+이미 받아 두셨다면 `git fetch origin` 후 `git checkout flutter/step3-ko-text`만 하시면 됩니다.
 
 ### 휴대폰에서 실행
 
@@ -62,7 +62,7 @@ flutter devices          # 휴대폰이 목록에 나오는지 확인
 flutter run              # 기기 선택 후 설치·실행 (처음은 Gradle 내려받기로 몇 분 걸림)
 ```
 
-화면 위에 "읽기 시험 (2단계)"가 나오면 실행된 것입니다. 홈 화면 아이콘 이름은 "문장 읽어 주기"입니다.
+화면 위에 "읽기 시험 (3단계)"가 나오면 실행된 것입니다. 홈 화면 아이콘 이름은 "문장 읽어 주기"입니다.
 
 ### 빌드가 실패할 때
 
@@ -82,8 +82,40 @@ flutter build apk --debug
 
 ```powershell
 flutter analyze    # 코드 검사
-flutter test       # 문장 나누기·읽기 흐름·화면 시험 20개
+flutter test       # 읽기 흐름·화면 시험 18개
+cd packages\ko_text
+dart test          # 숫자 읽기·문장 나누기 시험 68개(웹과 같은 문장 포함)
 ```
+
+## 3단계 숫자 읽기 확인하기
+
+웹의 `web/ko-normalize.js`를 Dart(`packages/ko_text`)로 옮겼습니다. 규칙은 웹과 한 글자도 다르지 않게 맞췄습니다.
+
+### 1) 명령으로 바로 보기 (PC, 휴대폰 필요 없음)
+
+```powershell
+cd app\packages\ko_text
+dart run bin/ko_read.dart "충전 요금은 15,000원입니다." "2026.12.15(화) 14:30, 3~5개"
+# 원문:  충전 요금은 15,000원입니다.
+# 읽기:  충전 요금은 만 오천 원입니다.
+dart run bin/ko_read.dart --dict "QR=큐 알" "QR 결제"    # 읽기 사전 더하기
+dart run bin/ko_read.dart --file 내글.txt                 # 파일(UTF-8)의 줄마다
+dart run bin/ko_read.dart                                 # 한 줄씩 입력해 보기
+```
+
+한글이 깨져 보이면 `chcp 65001`을 먼저 입력하거나, `--file`로 파일을 주세요.
+
+### 2) 앱에서 보고 듣기 (휴대폰 또는 `flutter run -d chrome`)
+
+1. 오른쪽 위 문서 아이콘 → **숫자 시험 글 넣기**. 날짜·시각·전화번호·단위가 섞인 9문장이 들어갑니다.
+2. 문장 목록이 읽는 대로 바뀌어 보입니다(예: "충전 요금은 만 오천 원입니다."). ▶를 누르면 그대로 읽고, 단어 강조도 바뀐 글 위에서 움직입니다.
+3. 오른쪽 위 ⇄ 아이콘 → **읽는 대로 보기**: 문장마다 원문과 읽는 글을 위아래로 보여 줍니다. 아래 칸에서 읽기 사전(예: `OCPP=오시피피`)을 고치고 **사전 적용**을 누르면 바로 바뀝니다.
+4. **숫자·기호를 읽는 대로 바꾸기** 스위치를 끄면 원문 그대로 읽습니다. 웹의 "정규화" 체크와 같습니다.
+
+### 웹과 같은지 확인한 방법
+
+- `tests/fixtures/ko-normalize.json`: 웹 시험에 있던 문장 38개와 새로 더한 15개. 웹 시험(`node tests/normalize.test.js`)과 Dart 시험이 이 파일 하나를 같이 읽습니다.
+- `packages/ko_text/test/parity_cases.json`: 날짜·시각·전화번호·단위·사전을 무작위로 섞은 600문장을 웹 코드로 바꾼 결과. Dart 결과가 600개 모두 글자 하나까지 같습니다. 다시 만들기: 저장소 맨 위에서 `node app/packages/ko_text/tool/make_parity.js`.
 
 ## 2단계 시험 앱 확인하기
 
@@ -159,15 +191,18 @@ flutter run                   # 아이폰을 USB로 연결, 아이폰의 개발�
 ```
 app/
   lib/main.dart                  앱 시작(음성·잠금 화면 연결)
-  lib/probe/sentences.dart       문장 나누기(웹과 같은 규칙), 목소리 성별 추정
   lib/probe/speech_engine.dart   엔진 공통 틀(다음 단계에서 Azure·Gemini도 이 틀)
   lib/probe/flutter_tts_engine.dart  기기 음성(flutter_tts)
   lib/probe/reader_controller.dart   문장 차례대로 읽기, 일시정지·이어 읽기
   lib/probe/background.dart      잠금 화면·이어폰 버튼(audio_service), 전화·이어폰 빠짐(audio_session)
   lib/probe/probe_page.dart      시험 화면
-  test/                          문장 나누기·읽기 흐름·화면 시험(가짜 엔진 사용)
+  test/                          읽기 흐름·화면 시험(가짜 엔진 사용)
+  packages/ko_text/              숫자 읽기(정규화)·읽기 사전·문장 나누기·쉼 표시. Flutter 없이 dart test
+    lib/src/normalize.dart       web/ko-normalize.js를 옮긴 것
+    bin/ko_read.dart             읽는 대로 바꿔 보여 주는 명령
+    tool/make_parity.js          웹과 비교할 무작위 문장 만들기
   android/  ios/         플랫폼별 설정
 ```
 
 `lib/probe`는 시험용이라, 정식 앱 골격을 만드는 단계에서 필요한 부분만 옮기고 정리합니다.
-계획서의 `packages/ko_text`(정규화)는 다음 단계에서 추가합니다.
+숫자 읽기 규칙을 고칠 때는 `web/ko-normalize.js`와 `packages/ko_text/lib/src/normalize.dart`를 같이 고치고, 두 쪽 시험을 모두 돌립니다.

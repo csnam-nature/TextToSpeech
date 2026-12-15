@@ -1,0 +1,11 @@
+name: ko_text
+description: 한국어 읽기 글 처리(숫자 읽기 정규화, 읽기 사전, 문장 나누기). 웹 ko-normalize.js를 옮긴 것.
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ^3.14.0
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.26.0

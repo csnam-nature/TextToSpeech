@@ -1,6 +1,5 @@
-import 'package:flutter_test/flutter_test.dart';
-import 'package:read_aloud/probe/sample_text.dart';
-import 'package:read_aloud/probe/sentences.dart';
+import 'package:ko_text/ko_text.dart';
+import 'package:test/test.dart';
 
 void main() {
   test('마침표·물음표·느낌표에서 나누고 문단 끝을 표시', () {
@@ -34,11 +33,17 @@ void main() {
     expect(splitSentences('\n\n   \n'), isEmpty);
   });
 
-  test('시험용 글은 약 2,000자이고 140자 넘는 문장이 없음', () {
-    expect(sampleText.length, inInclusiveRange(1800, 2200));
-    final s = splitSentences(sampleText);
-    expect(s.length, greaterThan(30));
-    expect(s.every((e) => e.text.trim().length <= maxSentenceLength), isTrue);
+  test('윈도 줄바꿈(CRLF)도 문단으로 나눔', () {
+    final s = splitSentences('첫 문단.\r\n둘째 문단.');
+    expect(s.map((e) => e.text.trim()), ['첫 문단.', '둘째 문단.']);
+    expect(s.first.paragraphEnd, isTrue);
+  });
+
+  test('쉼 표시: [쉼]·[긴 쉼]을 기호로 바꾸고 되돌림', () {
+    final m = markPauses('하나 [쉼] 둘 [ 긴  쉼 ] 셋');
+    expect(m, '하나 $pauseMark 둘 $longPauseMark 셋');
+    expect(unmarkPauses(m), '하나 [쉼] 둘 [긴 쉼] 셋');
+    expect(stripPauses(m), '하나 둘 셋');
   });
 
   test('목소리 성별 추정', () {

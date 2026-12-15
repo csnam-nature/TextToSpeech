@@ -1,4 +1,4 @@
-import 'sentences.dart';
+import 'package:ko_text/ko_text.dart';
 
 /// 한 번의 speak가 어떻게 끝났는지.
 enum SpeakEnd { completed, cancelled, error }
