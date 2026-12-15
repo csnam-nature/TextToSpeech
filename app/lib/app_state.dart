@@ -95,14 +95,18 @@ class AppState extends ChangeNotifier {
       if (kind == EngineKind.azure) {
         final list = await azure!.connect();
         final f = list.where((v) => v.gender == 'F').length;
-        note = Note('연결됐어요. 한국어 목소리 ${list.length}개(여성 $f, 남성 '
-            '${list.length - f})를 쓸 수 있어요.');
+        note = Note(
+          '연결됐어요. 한국어 목소리 ${list.length}개(여성 $f, 남성 '
+          '${list.length - f})를 쓸 수 있어요.',
+        );
         reader.log('Azure 연결 확인: 목소리 ${list.length}개');
         await loadVoices();
       } else {
         await gemini!.connect();
-        note = Note('연결됐어요. 이 키로 '
-            '${GeminiClient.model(settings.gmModel).label} 모델을 쓸 수 있어요.');
+        note = Note(
+          '연결됐어요. 이 키로 '
+          '${GeminiClient.model(settings.gmModel).label} 모델을 쓸 수 있어요.',
+        );
         reader.log('Gemini 연결 확인: ${settings.gmModel}');
       }
       _connected.add(kind);
@@ -124,21 +128,32 @@ class AppState extends ChangeNotifier {
         return null;
       case EngineKind.azure:
         if (settings.azKey.isEmpty) {
-          return const Note('Azure 키를 넣어 주세요. 키 만드는 방법은 app/README.md의 '
-              '"5단계 Azure·Gemini 키 넣기"에 있어요.', warn: true);
+          return const Note(
+            'Azure 키를 넣어 주세요. 키 만드는 방법은 app/README.md의 '
+            '"5단계 Azure·Gemini 키 넣기"에 있어요.',
+            warn: true,
+          );
         }
         if (azure?.loadedVoices == null) {
-          return const Note('연결 확인을 누르면 쓸 수 있는 한국어 목소리 목록을 불러와요. '
-              '지금은 기본 목소리 3개만 보여요.');
+          return const Note(
+            '연결 확인을 누르면 쓸 수 있는 한국어 목소리 목록을 불러와요. '
+            '지금은 기본 목소리 3개만 보여요.',
+          );
         }
-        return const Note('Azure 신경망 음성이에요. 문장마다 음성을 받아 재생하고, '
-            '무료(F0) 플랜은 한 달 50만 자까지예요.');
+        return const Note(
+          'Azure 신경망 음성이에요. 문장마다 음성을 받아 재생하고, '
+          '무료(F0) 플랜은 한 달 50만 자까지예요.',
+        );
       case EngineKind.gemini:
         if (settings.gmKey.isEmpty) {
-          return const Note('Gemini API 키를 넣어 주세요. 키 만드는 방법은 app/README.md의 '
-              '"5단계 Azure·Gemini 키 넣기"에 있어요.', warn: true);
+          return const Note(
+            'Gemini API 키를 넣어 주세요. 키 만드는 방법은 app/README.md의 '
+            '"5단계 Azure·Gemini 키 넣기"에 있어요.',
+            warn: true,
+          );
         }
-        var t = 'Gemini 음성이에요. 문장 몇 개씩 묶어 음성을 받아 오고, 고른 말투를 지시해요. '
+        var t =
+            'Gemini 음성이에요. 문장 몇 개씩 묶어 음성을 받아 오고, 고른 말투를 지시해요. '
             '음높이 조절은 안 되고, 속도는 재생 속도로 바꿔요.';
         if (!_connected.contains(EngineKind.gemini)) {
           t += ' 처음이라면 연결 확인을 눌러 키가 맞는지 확인해 보세요.';
@@ -210,11 +225,14 @@ class AppState extends ChangeNotifier {
     }
     reader.gap = Duration(milliseconds: (s.gap * 1000).round());
 
-    _choice = VoiceChoice.of(_voices,
-        gender: s.gender,
-        wanted: s.voiceFor(s.gender),
-        android: android && !isCloud);
-    final voiceKey = '${s.engine.name}|${_choice.voice?.name}|${s.gender}|'
+    _choice = VoiceChoice.of(
+      _voices,
+      gender: s.gender,
+      wanted: s.voiceFor(s.gender),
+      android: android && !isCloud,
+    );
+    final voiceKey =
+        '${s.engine.name}|${_choice.voice?.name}|${s.gender}|'
         '${s.pitch}|${_choice.pitchShift}';
     if (voiceKey != _lastVoiceKey) {
       _lastVoiceKey = voiceKey;
@@ -228,7 +246,8 @@ class AppState extends ChangeNotifier {
   }
 
   /// 목소리를 골라 지금 성별의 목소리로 저장합니다.
-  void chooseVoice(VoiceInfo v) => settings.setVoiceFor(settings.gender, v.name);
+  void chooseVoice(VoiceInfo v) =>
+      settings.setVoiceFor(settings.gender, v.name);
 
   @override
   void dispose() {

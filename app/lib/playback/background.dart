@@ -13,9 +13,7 @@ class ReaderAudioHandler extends BaseAudioHandler {
   }
 
   final ReaderController reader;
-  int _lastIndex = -1;
-  ReaderState? _lastState;
-  int _lastCount = -1;
+  String _lastKey = '';
 
   @override
   Future<void> play() async {
@@ -51,52 +49,69 @@ class ReaderAudioHandler extends BaseAudioHandler {
   void _sync() {
     final s = reader.state;
     final i = reader.index;
+    final end = reader.indexEnd;
     final n = reader.sentences.length;
-    if (s == _lastState && i == _lastIndex && n == _lastCount) return;
-    _lastState = s;
-    _lastIndex = i;
-    _lastCount = n;
+    final error = s == ReaderState.paused ? reader.errorText : null;
+    final key = '$s|$i|$end|$n|$error';
+    if (key == _lastKey) return;
+    _lastKey = key;
 
     final playing = s == ReaderState.playing;
-    playbackState.add(PlaybackState(
-      controls: [
-        MediaControl.skipToPrevious,
-        playing ? MediaControl.pause : MediaControl.play,
-        MediaControl.stop,
-        MediaControl.skipToNext,
-      ],
-      androidCompactActionIndices: const [0, 1, 3],
-      processingState: s == ReaderState.idle
-          ? AudioProcessingState.idle
-          : AudioProcessingState.ready,
-      playing: playing,
-    ));
+    playbackState.add(
+      PlaybackState(
+        controls: [
+          MediaControl.skipToPrevious,
+          playing ? MediaControl.pause : MediaControl.play,
+          MediaControl.stop,
+          MediaControl.skipToNext,
+        ],
+        androidCompactActionIndices: const [0, 1, 3],
+        processingState: s == ReaderState.idle
+            ? AudioProcessingState.idle
+            : AudioProcessingState.ready,
+        playing: playing,
+      ),
+    );
     if (n > 0) {
-      final text = reader.originalSentences[i.clamp(0, n - 1)].text.trim();
-      mediaItem.add(MediaItem(
-        id: 'reader',
-        title: text.length > 60 ? '${text.substring(0, 60)}…' : text,
-        artist: '문장 ${i + 1}/$n',
-        album: '문장 읽어 주기',
-      ));
+      mediaItem.add(nowReading(reader));
     }
   }
+}
+
+/// 잠금 화면·알림에 보일 내용. Gemini처럼 여러 문장을 한 번에 읽으면 "문장 3~5/11",
+/// 오류로 멈추면 그 이유를 보여 줍니다.
+MediaItem nowReading(ReaderController reader) {
+  final n = reader.sentences.length;
+  final i = reader.index.clamp(0, n - 1);
+  final end = reader.indexEnd.clamp(i + 1, n);
+  final text = reader.originalSentences[i].text.trim();
+  final which = end > i + 1 ? '문장 ${i + 1}~$end/$n' : '문장 ${i + 1}/$n';
+  final error = reader.state == ReaderState.paused ? reader.errorText : null;
+  return MediaItem(
+    id: 'reader',
+    title: error ?? (text.length > 60 ? '${text.substring(0, 60)}…' : text),
+    artist: error != null ? '$which에서 멈춤' : which,
+    album: '문장 읽어 주기',
+  );
 }
 
 /// 전화·알람 같은 다른 소리와 이어폰 빠짐을 처리합니다.
 Future<void> wireAudioSession(ReaderController reader) async {
   final session = await AudioSession.instance;
-  await session.configure(const AudioSessionConfiguration(
-    avAudioSessionCategory: AVAudioSessionCategory.playback,
-    avAudioSessionCategoryOptions: AVAudioSessionCategoryOptions.allowBluetoothA2dp,
-    avAudioSessionMode: AVAudioSessionMode.spokenAudio,
-    androidAudioAttributes: AndroidAudioAttributes(
-      contentType: AndroidAudioContentType.speech,
-      usage: AndroidAudioUsage.media,
+  await session.configure(
+    const AudioSessionConfiguration(
+      avAudioSessionCategory: AVAudioSessionCategory.playback,
+      avAudioSessionCategoryOptions:
+          AVAudioSessionCategoryOptions.allowBluetoothA2dp,
+      avAudioSessionMode: AVAudioSessionMode.spokenAudio,
+      androidAudioAttributes: AndroidAudioAttributes(
+        contentType: AndroidAudioContentType.speech,
+        usage: AndroidAudioUsage.media,
+      ),
+      androidAudioFocusGainType: AndroidAudioFocusGainType.gain,
+      androidWillPauseWhenDucked: true,
     ),
-    androidAudioFocusGainType: AndroidAudioFocusGainType.gain,
-    androidWillPauseWhenDucked: true,
-  ));
+  );
 
   var pausedByInterruption = false;
   session.interruptionEventStream.listen((e) {
@@ -124,9 +139,11 @@ Future<void> wireAudioSession(ReaderController reader) async {
     if (s == last) return;
     last = s;
     if (s == ReaderState.playing) {
-      unawaited(session.setActive(true).then((ok) {
-        if (!ok) reader.log('오디오 포커스를 얻지 못함');
-      }));
+      unawaited(
+        session.setActive(true).then((ok) {
+          if (!ok) reader.log('오디오 포커스를 얻지 못함');
+        }),
+      );
     }
   });
 }

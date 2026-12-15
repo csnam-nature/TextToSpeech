@@ -30,14 +30,10 @@ class FlutterTtsEngine extends SpeechEngine {
       // 잠금 화면에서도 계속 읽도록: playback 범주, 문장 사이에 세션을 끄지 않음.
       await _tts.setSharedInstance(true);
       await _tts.autoStopSharedSession(false);
-      await _tts.setIosAudioCategory(
-        IosTextToSpeechAudioCategory.playback,
-        [
-          IosTextToSpeechAudioCategoryOptions.allowBluetooth,
-          IosTextToSpeechAudioCategoryOptions.allowBluetoothA2DP,
-        ],
-        IosTextToSpeechAudioMode.spokenAudio,
-      );
+      await _tts.setIosAudioCategory(IosTextToSpeechAudioCategory.playback, [
+        IosTextToSpeechAudioCategoryOptions.allowBluetooth,
+        IosTextToSpeechAudioCategoryOptions.allowBluetoothA2DP,
+      ], IosTextToSpeechAudioMode.spokenAudio);
     }
     await _tts.awaitSpeakCompletion(false);
     final ok = await _tts.setLanguage('ko-KR');
@@ -76,7 +72,9 @@ class FlutterTtsEngine extends SpeechEngine {
       };
       final loc = (m['locale'] ?? '').replaceAll('_', '-').toLowerCase();
       final name = (m['name'] ?? '').toLowerCase();
-      if (loc.startsWith('ko') || name.contains('korean') || name.contains('한국')) {
+      if (loc.startsWith('ko') ||
+          name.contains('korean') ||
+          name.contains('한국')) {
         out.add(VoiceInfo(m));
       }
     }
@@ -133,8 +131,10 @@ class FlutterTtsEngine extends SpeechEngine {
       await _tts.stop();
       if (p != null && !p.isCompleted) {
         // 멈춘 문장의 취소 알림이 다음 문장에 잘못 붙지 않도록 잠깐 기다림.
-        await p.future.timeout(const Duration(milliseconds: 600),
-            onTimeout: () => SpeakEnd.cancelled);
+        await p.future.timeout(
+          const Duration(milliseconds: 600),
+          onTimeout: () => SpeakEnd.cancelled,
+        );
       }
     } finally {
       _stopping = false;

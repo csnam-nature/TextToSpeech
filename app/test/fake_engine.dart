@@ -125,4 +125,3 @@ class FakeOut implements AudioOut {
     if (c != null && !c.isCompleted) c.complete(false);
   }
 }
-

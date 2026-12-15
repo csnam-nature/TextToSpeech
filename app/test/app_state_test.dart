@@ -27,9 +27,11 @@ void main() {
   });
 
   test('설정을 바꾸면 읽기와 엔진에 바로 적용', () async {
-    final e = FakeEngine(voices: [
-      VoiceInfo({'name': 'ko-kr-x-ism-local', 'locale': 'ko-KR'}),
-    ]);
+    final e = FakeEngine(
+      voices: [
+        VoiceInfo({'name': 'ko-kr-x-ism-local', 'locale': 'ko-KR'}),
+      ],
+    );
     final s = await AppSettings.load(keys: MemoryKeyStore());
     final app = AppState(settings: s, reader: ReaderController(e));
     await app.loadVoices();
@@ -60,29 +62,50 @@ void main() {
   });
 
   test('엔진을 바꾸면 그 엔진의 목소리·키·말투로 읽음', () async {
-    final device = FakeEngine(autoComplete: true, voices: [
-      VoiceInfo({'name': 'ko-kr-x-ism-local', 'locale': 'ko-KR'}),
-    ]);
+    final device = FakeEngine(
+      autoComplete: true,
+      voices: [
+        VoiceInfo({'name': 'ko-kr-x-ism-local', 'locale': 'ko-KR'}),
+      ],
+    );
     final requests = <http.Request>[];
     final client = MockClient((r) async {
       requests.add(r);
       if (r.url.path.endsWith('voices/list')) {
         return http.Response(
-            jsonEncode([
-              {'ShortName': 'ko-KR-SunHiNeural', 'LocalName': '선히', 'Gender': 'Female', 'Locale': 'ko-KR'},
-              {'ShortName': 'ko-KR-JiMinNeural', 'LocalName': '지민', 'Gender': 'Female', 'Locale': 'ko-KR'},
-              {'ShortName': 'ko-KR-InJoonNeural', 'LocalName': '인준', 'Gender': 'Male', 'Locale': 'ko-KR'},
-            ]),
-            200,
-            headers: {'content-type': 'application/json; charset=utf-8'});
+          jsonEncode([
+            {
+              'ShortName': 'ko-KR-SunHiNeural',
+              'LocalName': '선히',
+              'Gender': 'Female',
+              'Locale': 'ko-KR',
+            },
+            {
+              'ShortName': 'ko-KR-JiMinNeural',
+              'LocalName': '지민',
+              'Gender': 'Female',
+              'Locale': 'ko-KR',
+            },
+            {
+              'ShortName': 'ko-KR-InJoonNeural',
+              'LocalName': '인준',
+              'Gender': 'Male',
+              'Locale': 'ko-KR',
+            },
+          ]),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
       }
       return http.Response.bytes([1, 2], 200);
     });
     final azure = AzureEngine(FakeOut(), client: client);
     final gemini = GeminiEngine(FakeOut(), client: client);
-    final sw = EngineSwitch(
-        {'device': device, 'azure': azure, 'gemini': gemini},
-        initial: 'device');
+    final sw = EngineSwitch({
+      'device': device,
+      'azure': azure,
+      'gemini': gemini,
+    }, initial: 'device');
     final keys = MemoryKeyStore();
     final s = await AppSettings.load(keys: keys);
     final app = AppState(settings: s, reader: ReaderController(sw));
@@ -94,8 +117,11 @@ void main() {
     s.engine = EngineKind.azure;
     await settle();
     expect(sw.id, 'azure');
-    expect(app.voices.map((v) => v.name),
-        ['ko-KR-SunHiNeural', 'ko-KR-InJoonNeural', 'ko-KR-HyunsuMultilingualNeural']);
+    expect(app.voices.map((v) => v.name), [
+      'ko-KR-SunHiNeural',
+      'ko-KR-InJoonNeural',
+      'ko-KR-HyunsuMultilingualNeural',
+    ]);
     expect(app.engineNote!.warn, isTrue);
     expect(app.engineNote!.text, contains('Azure 키를 넣어 주세요'));
 
@@ -116,7 +142,9 @@ void main() {
     expect(app.voices.map((v) => v.name), contains('ko-KR-JiMinNeural'));
     expect(app.engineNote!.text, contains('신경망'));
 
-    app.chooseVoice(app.voices.firstWhere((v) => v.name == 'ko-KR-JiMinNeural'));
+    app.chooseVoice(
+      app.voices.firstWhere((v) => v.name == 'ko-KR-JiMinNeural'),
+    );
     await settle();
     expect(azure.voice?.name, 'ko-KR-JiMinNeural');
     expect(s.voiceFor('F'), 'ko-KR-JiMinNeural');
@@ -134,7 +162,10 @@ void main() {
     s.engine = EngineKind.device;
     await settle();
     expect(device.voice?.name, 'ko-kr-x-ism-local');
-    expect(keys.values.keys, containsAll([AppSettings.azKeyName, AppSettings.gmKeyName]));
+    expect(
+      keys.values.keys,
+      containsAll([AppSettings.azKeyName, AppSettings.gmKeyName]),
+    );
   });
 
   test('연결 확인이 실패하면 이유를 보여 줌', () async {

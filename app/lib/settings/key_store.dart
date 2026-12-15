@@ -17,7 +17,8 @@ class SecureKeyStore implements KeyStore {
   Future<String?> read(String name) => _storage.read(key: name);
 
   @override
-  Future<void> write(String name, String? value) => value == null || value.isEmpty
+  Future<void> write(String name, String? value) =>
+      value == null || value.isEmpty
       ? _storage.delete(key: name)
       : _storage.write(key: name, value: value);
 }

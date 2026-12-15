@@ -36,13 +36,21 @@ class GeminiClient {
   static const api = 'https://generativelanguage.googleapis.com/v1beta';
 
   static const models = [
-    GeminiModel('gemini-3.8-flash-tts', 'Gemini 3.8 Flash TTS',
-        newFormat: true),
-    GeminiModel('gemini-3.8-flash-lite-tts', 'Gemini 3.8 Flash-Lite TTS (빠름)',
-        newFormat: true),
     GeminiModel(
-        'gemini-2.5-flash-preview-tts', 'Gemini 2.5 Flash TTS 미리보기 (무료 사용량 있음)',
-        newFormat: false),
+      'gemini-3.8-flash-tts',
+      'Gemini 3.8 Flash TTS',
+      newFormat: true,
+    ),
+    GeminiModel(
+      'gemini-3.8-flash-lite-tts',
+      'Gemini 3.8 Flash-Lite TTS (빠름)',
+      newFormat: true,
+    ),
+    GeminiModel(
+      'gemini-2.5-flash-preview-tts',
+      'Gemini 2.5 Flash TTS 미리보기 (무료 사용량 있음)',
+      newFormat: false,
+    ),
   ];
 
   static GeminiModel model(String id) =>
@@ -51,21 +59,36 @@ class GeminiClient {
   /// 기본 목소리 30개. 성별은 같은 이름을 쓰는 Google Chirp 3 HD 목소리 목록 기준.
   static final voices = [
     for (final v in const [
-      ['Kore', 'F', '단단한'], ['Zephyr', 'F', '밝은'], ['Leda', 'F', '젊은'],
-      ['Aoede', 'F', '산뜻한'], ['Callirrhoe', 'F', '편안한'],
-      ['Autonoe', 'F', '밝은'], ['Despina', 'F', '부드러운'],
-      ['Erinome', 'F', '또렷한'], ['Laomedeia', 'F', '경쾌한'],
-      ['Achernar', 'F', '여린'], ['Gacrux', 'F', '성숙한'],
-      ['Pulcherrima', 'F', '힘 있는'], ['Vindemiatrix', 'F', '온화한'],
+      ['Kore', 'F', '단단한'],
+      ['Zephyr', 'F', '밝은'],
+      ['Leda', 'F', '젊은'],
+      ['Aoede', 'F', '산뜻한'],
+      ['Callirrhoe', 'F', '편안한'],
+      ['Autonoe', 'F', '밝은'],
+      ['Despina', 'F', '부드러운'],
+      ['Erinome', 'F', '또렷한'],
+      ['Laomedeia', 'F', '경쾌한'],
+      ['Achernar', 'F', '여린'],
+      ['Gacrux', 'F', '성숙한'],
+      ['Pulcherrima', 'F', '힘 있는'],
+      ['Vindemiatrix', 'F', '온화한'],
       ['Sulafat', 'F', '따뜻한'],
-      ['Charon', 'M', '정보 전달형'], ['Orus', 'M', '단단한'],
-      ['Puck', 'M', '경쾌한'], ['Fenrir', 'M', '들뜬'],
-      ['Iapetus', 'M', '또렷한'], ['Alnilam', 'M', '단단한'],
-      ['Rasalgethi', 'M', '정보 전달형'], ['Sadaltager', 'M', '박식한'],
-      ['Schedar', 'M', '고른'], ['Algieba', 'M', '부드러운'],
-      ['Umbriel', 'M', '편안한'], ['Enceladus', 'M', '숨결 섞인'],
-      ['Algenib', 'M', '거친'], ['Achird', 'M', '친근한'],
-      ['Zubenelgenubi', 'M', '가벼운'], ['Sadachbia', 'M', '활기찬'],
+      ['Charon', 'M', '정보 전달형'],
+      ['Orus', 'M', '단단한'],
+      ['Puck', 'M', '경쾌한'],
+      ['Fenrir', 'M', '들뜬'],
+      ['Iapetus', 'M', '또렷한'],
+      ['Alnilam', 'M', '단단한'],
+      ['Rasalgethi', 'M', '정보 전달형'],
+      ['Sadaltager', 'M', '박식한'],
+      ['Schedar', 'M', '고른'],
+      ['Algieba', 'M', '부드러운'],
+      ['Umbriel', 'M', '편안한'],
+      ['Enceladus', 'M', '숨결 섞인'],
+      ['Algenib', 'M', '거친'],
+      ['Achird', 'M', '친근한'],
+      ['Zubenelgenubi', 'M', '가벼운'],
+      ['Sadachbia', 'M', '활기찬'],
     ])
       VoiceInfo({
         'name': v[0],
@@ -79,23 +102,29 @@ class GeminiClient {
 
   static const styles = [
     GeminiStyle(
-        'anchor',
-        '아나운서 (뉴스)',
-        'A professional Korean TV news anchor. Clear, confident and trustworthy, '
-            'standard Seoul pronunciation, measured pace, crisp articulation, calm and neutral tone.'),
+      'anchor',
+      '아나운서 (뉴스)',
+      'A professional Korean TV news anchor. Clear, confident and trustworthy, '
+          'standard Seoul pronunciation, measured pace, crisp articulation, calm and neutral tone.',
+    ),
     GeminiStyle(
-        'pt',
-        'PT 발표',
-        'A confident business presenter giving a slide presentation to an audience. '
-            'Clear and engaging, steady pace, light emphasis on key numbers and keywords, '
-            'natural pauses between points.'),
+      'pt',
+      'PT 발표',
+      'A confident business presenter giving a slide presentation to an audience. '
+          'Clear and engaging, steady pace, light emphasis on key numbers and keywords, '
+          'natural pauses between points.',
+    ),
     GeminiStyle(
-        'guide',
-        '차분한 안내 방송',
-        'A calm and polite public guidance announcement, like a station or EV charger '
-            'voice guide. Slow, clear and reassuring.'),
-    GeminiStyle('friendly', '밝고 친근하게',
-        'Warm, bright and friendly, natural conversational tone.'),
+      'guide',
+      '차분한 안내 방송',
+      'A calm and polite public guidance announcement, like a station or EV charger '
+          'voice guide. Slow, clear and reassuring.',
+    ),
+    GeminiStyle(
+      'friendly',
+      '밝고 친근하게',
+      'Warm, bright and friendly, natural conversational tone.',
+    ),
     GeminiStyle('none', '지정하지 않음', ''),
     GeminiStyle('custom', '직접 입력', ''),
   ];
@@ -133,10 +162,10 @@ class GeminiClient {
     final t = m.newFormat
         ? pauseTags(text)
         : text
-            .replaceAll(RegExp('\\s*$pauseMark\\s*'), ', ')
-            .replaceAll(RegExp('\\s*$longPauseMark\\s*'), '… ')
-            .replaceAll(RegExp(r' {2,}'), ' ')
-            .trim();
+              .replaceAll(RegExp('\\s*$pauseMark\\s*'), ', ')
+              .replaceAll(RegExp('\\s*$longPauseMark\\s*'), '… ')
+              .replaceAll(RegExp(r' {2,}'), ' ')
+              .trim();
     final part = <String, Object?>{'text': t};
     if (m.newFormat) {
       if (st.isNotEmpty) part['speech_metadata'] = {'style': st};
@@ -147,14 +176,14 @@ class GeminiClient {
     final voiceConfig = m.newFormat
         ? {'voice': voice}
         : {
-            'prebuiltVoiceConfig': {'voiceName': voice}
+            'prebuiltVoiceConfig': {'voiceName': voice},
           };
     return {
       'contents': [
         {
           'role': 'user',
           'parts': [part],
-        }
+        },
       ],
       'generationConfig': {
         'responseModalities': ['AUDIO'],
@@ -169,8 +198,11 @@ class GeminiClient {
     final m = '${err['message'] ?? ''}';
     final reasons = jsonEncode(err['details'] ?? '');
     final s = res.statusCode;
-    final kind = RegExp(r'API_KEY_INVALID|API key', caseSensitive: false)
-                .hasMatch(m + reasons) ||
+    final kind =
+        RegExp(
+              r'API_KEY_INVALID|API key',
+              caseSensitive: false,
+            ).hasMatch(m + reasons) ||
             s == 401
         ? 'auth'
         : switch (s) {
@@ -193,13 +225,17 @@ class GeminiClient {
   }) async {
     if (!validVoice(voice)) throw CloudError('voice', detail: voice);
     final url = Uri.parse(
-        '$api/models/${Uri.encodeComponent(GeminiClient.model(model).id)}:generateContent');
+      '$api/models/${Uri.encodeComponent(GeminiClient.model(model).id)}:generateContent',
+    );
     final http.Response res;
     try {
-      res = await _http.post(url,
-          headers: {'x-goog-api-key': key, 'Content-Type': 'application/json'},
-          body: jsonEncode(
-              body(model: model, voice: voice, text: text, style: style)));
+      res = await _http.post(
+        url,
+        headers: {'x-goog-api-key': key, 'Content-Type': 'application/json'},
+        body: jsonEncode(
+          body(model: model, voice: voice, text: text, style: style),
+        ),
+      );
     } catch (e) {
       throw CloudError('network', detail: '$e');
     }
@@ -231,12 +267,13 @@ class GeminiClient {
       if (d is Map && d['data'] is String && (d['data'] as String).isNotEmpty) {
         final bytes = base64Decode(d['data'] as String);
         final mime = '${d['mimeType'] ?? d['mime_type'] ?? ''}';
-        if (_isRiff(bytes) || RegExp('wav', caseSensitive: false).hasMatch(mime)) {
+        if (_isRiff(bytes) ||
+            RegExp('wav', caseSensitive: false).hasMatch(mime)) {
           return bytes;
         }
         final rate =
             int.tryParse(RegExp(r'rate=(\d+)').firstMatch(mime)?[1] ?? '') ??
-                24000;
+            24000;
         return wavFromPcm16(bytes, rate);
       }
     }
@@ -282,10 +319,8 @@ class GeminiClient {
         'Gemini API 키가 맞지 않아요. Google AI Studio의 API 키 화면에서 키를 다시 복사해 넣어 주세요.',
       'denied' =>
         'Gemini가 이 키로는 쓸 수 없다고 했어요. 키에 Gemini API 사용이 허용돼 있는지, 이 모델이나 기능을 쓸 수 있는 계정인지 확인해 주세요.$detail',
-      'limit' =>
-        'Gemini 요청 한도에 걸렸어요. 무료 사용량은 1분·하루 요청 수에 제한이 있어요. 잠시 뒤 다시 시도하거나 다른 모델을 골라 보세요.',
-      'voice' =>
-        '"${c!.detail}"은(는) Gemini 목소리가 아니에요. 목소리 목록에서 다시 골라 주세요.',
+      'limit' => 'Gemini 요청 한도에 걸렸어요. 무료 사용량은 1분·하루 요청 수에 제한이 있어요. 잠시 뒤 다시 시도하거나 다른 모델을 골라 보세요.',
+      'voice' => '"${c!.detail}"은(는) Gemini 목소리가 아니에요. 목소리 목록에서 다시 골라 주세요.',
       'model' => '이 모델을 찾지 못했어요. 모델 목록에서 다른 모델을 골라 주세요.',
       'bad' => 'Gemini가 요청을 거절했어요. 목소리·모델·말투 설정을 확인해 주세요.$detail',
       'empty' => 'Gemini가 음성을 돌려주지 않았어요$detail. 문장을 조금 바꾸거나 다시 시도해 주세요.',

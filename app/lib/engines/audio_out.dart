@@ -17,7 +17,9 @@ abstract class AudioOut {
 
 /// just_audio로 재생. 웹·안드로이드·아이폰 모두 같은 코드입니다.
 class JustAudioOut implements AudioOut {
-  final AudioPlayer _player = AudioPlayer();
+  // 전화·이어폰 빠짐 처리는 앱의 오디오 세션 연결부(playback/background.dart)가
+  // 한곳에서 맡습니다. just_audio도 따로 멈추고 다시 틀면 같은 문장이 겹쳐 나올 수 있어 끕니다.
+  final AudioPlayer _player = AudioPlayer(handleInterruptions: false);
   Completer<bool>? _done;
   StreamSubscription<PlayerState>? _sub;
 
@@ -30,16 +32,22 @@ class JustAudioOut implements AudioOut {
     if (!identical(_done, done)) return false;
     // 속도를 바꿔도 음높이는 그대로(just_audio 기본).
     await _player.setSpeed(speed);
-    _sub = _player.playerStateStream.listen((s) {
-      if (s.processingState == ProcessingState.completed && !done.isCompleted) {
-        done.complete(true);
-      }
-    }, onError: (Object e, StackTrace st) {
-      if (!done.isCompleted) done.completeError(e, st);
-    });
-    unawaited(_player.play().catchError((Object e, StackTrace st) {
-      if (!done.isCompleted) done.completeError(e, st);
-    }));
+    _sub = _player.playerStateStream.listen(
+      (s) {
+        if (s.processingState == ProcessingState.completed &&
+            !done.isCompleted) {
+          done.complete(true);
+        }
+      },
+      onError: (Object e, StackTrace st) {
+        if (!done.isCompleted) done.completeError(e, st);
+      },
+    );
+    unawaited(
+      _player.play().catchError((Object e, StackTrace st) {
+        if (!done.isCompleted) done.completeError(e, st);
+      }),
+    );
     return done.future;
   }
 

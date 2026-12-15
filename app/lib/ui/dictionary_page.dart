@@ -17,8 +17,9 @@ class DictionaryPage extends StatefulWidget {
 class _DictionaryPageState extends State<DictionaryPage> {
   AppSettings get s => widget.settings;
   bool _raw = false;
-  late final TextEditingController _rawText =
-      TextEditingController(text: s.dict);
+  late final TextEditingController _rawText = TextEditingController(
+    text: s.dict,
+  );
 
   @override
   void dispose() {
@@ -132,8 +133,11 @@ class _DictionaryPageState extends State<DictionaryPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('한 줄에 하나씩 글자=읽는 말 로 적어요. 다른 사람에게 사전을 보낼 때 '
-              '이 글을 통째로 복사해 붙여 넣으면 돼요.', style: small),
+          Text(
+            '한 줄에 하나씩 글자=읽는 말 로 적어요. 다른 사람에게 사전을 보낼 때 '
+            '이 글을 통째로 복사해 붙여 넣으면 돼요.',
+            style: small,
+          ),
           const SizedBox(height: 8),
           Expanded(
             child: TextField(
@@ -143,7 +147,9 @@ class _DictionaryPageState extends State<DictionaryPage> {
               expands: true,
               textAlignVertical: TextAlignVertical.top,
               decoration: const InputDecoration(
-                  border: OutlineInputBorder(), hintText: 'OCPP=오씨피피'),
+                border: OutlineInputBorder(),
+                hintText: 'OCPP=오씨피피',
+              ),
             ),
           ),
           const SizedBox(height: 8),
@@ -214,24 +220,32 @@ class _EntryDialogState extends State<_EntryDialog> {
           TextField(
             key: const Key('entryReading'),
             controller: _reading,
-            decoration:
-                const InputDecoration(labelText: '읽는 말', hintText: '이브이'),
+            decoration: const InputDecoration(
+              labelText: '읽는 말',
+              hintText: '이브이',
+            ),
             onSubmitted: (_) => _ok(),
           ),
           if (_error != null)
             Padding(
               padding: const EdgeInsets.only(top: 8),
-              child: Text(_error!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error)),
+              child: Text(
+                _error!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
             ),
         ],
       ),
       actions: [
         TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('취소')),
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('취소'),
+        ),
         FilledButton(
-            key: const Key('saveEntry'), onPressed: _ok, child: const Text('저장')),
+          key: const Key('saveEntry'),
+          onPressed: _ok,
+          child: const Text('저장'),
+        ),
       ],
     );
   }

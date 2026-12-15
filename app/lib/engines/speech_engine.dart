@@ -25,8 +25,10 @@ class VoiceInfo {
     final n = name;
     var s = 0;
     if (RegExp(r'natural|online', caseSensitive: false).hasMatch(n)) s += 4;
-    if (RegExp(r'neural|premium|enhanced|향상|고품질', caseSensitive: false)
-        .hasMatch(n)) {
+    if (RegExp(
+      r'neural|premium|enhanced|향상|고품질',
+      caseSensitive: false,
+    ).hasMatch(n)) {
       s += 2;
     }
     if (RegExp(r'compact', caseSensitive: false).hasMatch(n)) s -= 1;
@@ -41,7 +43,11 @@ class VoiceInfo {
   }
 
   String get label {
-    final g = switch (gender) { 'F' => '여성', 'M' => '남성', _ => '성별 모름' };
+    final g = switch (gender) {
+      'F' => '여성',
+      'M' => '남성',
+      _ => '성별 모름',
+    };
     // Azure·Gemini 목소리는 화면용 이름과 설명을 따로 들고 있음.
     final display = raw['display'];
     if (display != null) {

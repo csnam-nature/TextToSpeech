@@ -14,6 +14,9 @@ const double drawerWidth = 600;
 /// 이 너비부터 글과 설정을 나란히 놓습니다.
 const double twoPaneWidth = 840;
 
+/// 넓은 화면에서 글 칸의 최대 너비.
+const double readingMaxWidth = 760;
+
 /// 읽기 화면. 멈춰 있을 때는 글을 고치고, 읽는 동안에는 문장을 강조해 보여 줍니다.
 class HomePage extends StatefulWidget {
   const HomePage({super.key, required this.app});
@@ -28,8 +31,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   AppState get app => widget.app;
   ReaderController get reader => app.reader;
 
-  late final TextEditingController _text =
-      TextEditingController(text: app.settings.text);
+  late final TextEditingController _text = TextEditingController(
+    text: app.settings.text,
+  );
   final List<GlobalKey> _keys = [];
   int _shownIndex = -1;
   ReaderState _lastState = ReaderState.idle;
@@ -75,8 +79,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       final ctx = _keys[i].currentContext;
       if (ctx == null) return;
       _shownIndex = i;
-      Scrollable.ensureVisible(ctx,
-          alignment: 0.3, duration: const Duration(milliseconds: 250));
+      Scrollable.ensureVisible(
+        ctx,
+        alignment: 0.3,
+        duration: const Duration(milliseconds: 250),
+      );
     });
   }
 
@@ -94,8 +101,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       case 'long':
         _setText(longSampleText);
       case 'log':
-        await Navigator.of(context).push(MaterialPageRoute<void>(
-            builder: (_) => LogPage(reader: reader)));
+        await Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => LogPage(reader: reader)),
+        );
     }
   }
 
@@ -103,98 +111,117 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     if (width >= drawerWidth) {
       Scaffold.of(context).openEndDrawer();
     } else {
-      Navigator.of(context).push(MaterialPageRoute<void>(
-        builder: (_) => Scaffold(
-          appBar: AppBar(title: const Text('설정')),
-          body: SettingsPanel(app: app),
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => Scaffold(
+            appBar: AppBar(title: const Text('설정')),
+            body: SettingsPanel(app: app),
+          ),
         ),
-      ));
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(builder: (context, box) {
-      final w = box.maxWidth;
-      final twoPane = w >= twoPaneWidth;
-      final drawer = !twoPane && w >= drawerWidth;
-      return Scaffold(
-        appBar: AppBar(
-          title: const Text('문장 읽어 주기'),
-          actions: [
-            IconButton(
-              key: const Key('preview'),
-              tooltip: '읽는 대로 보기',
-              icon: const Icon(Icons.compare_arrows),
-              onPressed: () => showModalBottomSheet<void>(
-                context: context,
-                isScrollControlled: true,
-                showDragHandle: true,
-                builder: (_) => PreviewSheet(app: app),
-              ),
-            ),
-            IconButton(
-              key: const Key('dictionary'),
-              tooltip: '읽기 사전',
-              icon: const Icon(Icons.menu_book_outlined),
-              onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                      builder: (_) => DictionaryPage(settings: app.settings))),
-            ),
-            if (!twoPane)
-              Builder(
-                builder: (c) => IconButton(
-                  key: const Key('settings'),
-                  tooltip: '설정',
-                  icon: const Icon(Icons.tune),
-                  onPressed: () => _openSettings(c, w),
+    return LayoutBuilder(
+      builder: (context, box) {
+        final w = box.maxWidth;
+        final twoPane = w >= twoPaneWidth;
+        final drawer = !twoPane && w >= drawerWidth;
+        return Scaffold(
+          appBar: AppBar(
+            title: const Text('문장 읽어 주기'),
+            actions: [
+              IconButton(
+                key: const Key('preview'),
+                tooltip: '읽는 대로 보기',
+                icon: const Icon(Icons.compare_arrows),
+                onPressed: () => showModalBottomSheet<void>(
+                  context: context,
+                  isScrollControlled: true,
+                  showDragHandle: true,
+                  builder: (_) => PreviewSheet(app: app),
                 ),
               ),
-            PopupMenuButton<String>(
-              key: const Key('more'),
-              onSelected: _menu,
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 'sample', child: Text('예시 글 넣기')),
-                PopupMenuItem(value: 'numbers', child: Text('숫자 시험 글 넣기')),
-                PopupMenuItem(
-                    value: 'long', child: Text('긴 시험 글(2,000자) 넣기')),
-                PopupMenuItem(value: 'log', child: Text('기록 보기')),
-              ],
-            ),
-          ],
-        ),
-        endDrawer: drawer
-            ? Drawer(
-                key: const Key('settingsDrawer'),
-                width: 380,
-                child: SafeArea(child: SettingsPanel(app: app)),
-              )
-            : null,
-        body: SafeArea(
-          child: twoPane
-              ? Row(
-                  children: [
-                    Expanded(child: _readingArea(context)),
-                    const VerticalDivider(width: 1),
-                    SizedBox(
-                      key: const Key('settingsPane'),
-                      width: 380,
-                      child: SettingsPanel(app: app),
-                    ),
-                  ],
+              IconButton(
+                key: const Key('dictionary'),
+                tooltip: '읽기 사전',
+                icon: const Icon(Icons.menu_book_outlined),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => DictionaryPage(settings: app.settings),
+                  ),
+                ),
+              ),
+              if (!twoPane)
+                Builder(
+                  builder: (c) => IconButton(
+                    key: const Key('settings'),
+                    tooltip: '설정',
+                    icon: const Icon(Icons.tune),
+                    onPressed: () => _openSettings(c, w),
+                  ),
+                ),
+              PopupMenuButton<String>(
+                key: const Key('more'),
+                onSelected: _menu,
+                itemBuilder: (_) => const [
+                  PopupMenuItem(value: 'sample', child: Text('예시 글 넣기')),
+                  PopupMenuItem(value: 'numbers', child: Text('숫자 시험 글 넣기')),
+                  PopupMenuItem(
+                    value: 'long',
+                    child: Text('긴 시험 글(2,000자) 넣기'),
+                  ),
+                  PopupMenuItem(value: 'log', child: Text('기록 보기')),
+                ],
+              ),
+            ],
+          ),
+          endDrawer: drawer
+              ? Drawer(
+                  key: const Key('settingsDrawer'),
+                  width: 380,
+                  child: SafeArea(child: SettingsPanel(app: app)),
                 )
-              : _readingArea(context),
-        ),
-      );
-    });
+              : null,
+          body: SafeArea(
+            child: twoPane
+                ? Row(
+                    children: [
+                      Expanded(child: _readingArea(context)),
+                      const VerticalDivider(width: 1),
+                      SizedBox(
+                        key: const Key('settingsPane'),
+                        width: 380,
+                        child: SettingsPanel(app: app),
+                      ),
+                    ],
+                  )
+                : _readingArea(context),
+          ),
+        );
+      },
+    );
   }
 
   Widget _readingArea(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final editing = reader.state == ReaderState.idle;
+    // 넓은 화면에서 한 줄이 너무 길면 읽기 힘들어서 글 칸 너비를 줄임.
+    final body = editing ? _editor(context) : _sentenceList(scheme);
     return Column(
       children: [
-        Expanded(child: editing ? _editor(context) : _sentenceList(scheme)),
+        Expanded(
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              key: const Key('readingColumn'),
+              constraints: const BoxConstraints(maxWidth: readingMaxWidth),
+              child: body,
+            ),
+          ),
+        ),
         const Divider(height: 1),
         _statusLine(context),
         _controls(editing),
@@ -236,9 +263,14 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 onPressed: () => _setText(''),
                 child: const Text('지우기'),
               ),
-              const Spacer(),
-              Text('${_thousands(_text.text.length)}자 · $n문장',
-                  key: const Key('count')),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  '${_thousands(_text.text.length)}자 · $n문장',
+                  key: const Key('count'),
+                  textAlign: TextAlign.end,
+                ),
+              ),
             ],
           ),
         ],
@@ -274,18 +306,20 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     if (w != null && w.$1 < text.length) {
       final a = w.$1;
       final b = w.$2.clamp(a, text.length);
-      span = TextSpan(children: [
-        TextSpan(text: text.substring(0, a)),
-        TextSpan(
-          text: text.substring(a, b),
-          style: TextStyle(
-            backgroundColor: scheme.tertiaryContainer,
-            color: scheme.onTertiaryContainer,
-            fontWeight: FontWeight.bold,
+      span = TextSpan(
+        children: [
+          TextSpan(text: text.substring(0, a)),
+          TextSpan(
+            text: text.substring(a, b),
+            style: TextStyle(
+              backgroundColor: scheme.tertiaryContainer,
+              color: scheme.onTertiaryContainer,
+              fontWeight: FontWeight.bold,
+            ),
           ),
-        ),
-        TextSpan(text: text.substring(b)),
-      ]);
+          TextSpan(text: text.substring(b)),
+        ],
+      );
     }
     return Padding(
       key: _keys[i],
@@ -328,9 +362,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           color: theme.colorScheme.errorContainer,
           borderRadius: BorderRadius.circular(8),
         ),
-        child: Text('$error 고친 뒤 이어 읽기를 누르면 문장 '
-            '${reader.index + 1}부터 다시 읽어요.',
-            style: TextStyle(color: theme.colorScheme.onErrorContainer)),
+        child: Text(
+          '$error 고친 뒤 이어 읽기를 누르면 문장 '
+          '${reader.index + 1}부터 다시 읽어요.',
+          style: TextStyle(color: theme.colorScheme.onErrorContainer),
+        ),
       );
     }
     final n = reader.sentences.length;
@@ -340,16 +376,20 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       valueListenable: app.fetching,
       builder: (context, fetching, _) {
         final text = switch (reader.state) {
-          ReaderState.idle =>
-            n == 0 ? '읽을 글을 넣어 주세요' : '읽기를 누르면 처음부터 읽어요',
-          ReaderState.playing => fetching
-              ? '$which / $n 음성 받는 중…'
-              : '$which / $n 읽는 중 · 문장을 누르면 거기부터 읽어요',
+          ReaderState.idle => n == 0 ? '읽을 글을 넣어 주세요' : '읽기를 누르면 처음부터 읽어요',
+          ReaderState.playing =>
+            fetching
+                ? '$which / $n 음성 받는 중…'
+                : '$which / $n 읽는 중 · 문장을 누르면 거기부터 읽어요',
           ReaderState.paused => '$which / $n에서 쉬는 중',
         };
         return Padding(
           padding: const EdgeInsets.only(top: 6),
-          child: Text(text, key: const Key('status'), style: theme.textTheme.bodySmall),
+          child: Text(
+            text,
+            key: const Key('status'),
+            style: theme.textTheme.bodySmall,
+          ),
         );
       },
     );
@@ -359,46 +399,51 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final playing = reader.state == ReaderState.playing;
     final paused = reader.state == ReaderState.paused;
     final empty = reader.sentences.isEmpty;
+    // 글자를 크게 해도 버튼 줄이 넘치지 않도록 좁으면 통째로 줄임.
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          IconButton(
-            key: const Key('prev'),
-            tooltip: '이전 문장',
-            iconSize: 30,
-            icon: const Icon(Icons.skip_previous),
-            onPressed: editing ? null : reader.previous,
-          ),
-          const SizedBox(width: 8),
-          FilledButton.icon(
-            key: const Key('play'),
-            style: FilledButton.styleFrom(
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              key: const Key('prev'),
+              tooltip: '이전 문장',
+              iconSize: 30,
+              icon: const Icon(Icons.skip_previous),
+              onPressed: editing ? null : reader.previous,
+            ),
+            const SizedBox(width: 8),
+            FilledButton.icon(
+              key: const Key('play'),
+              style: FilledButton.styleFrom(
                 minimumSize: const Size(150, 52),
-                textStyle: const TextStyle(fontSize: 17)),
-            icon: Icon(playing ? Icons.pause : Icons.play_arrow),
-            label: Text(playing ? '일시정지' : (paused ? '이어 읽기' : '읽기')),
-            onPressed: empty
-                ? null
-                : () => playing ? reader.pause() : reader.play(),
-          ),
-          const SizedBox(width: 8),
-          IconButton(
-            key: const Key('stop'),
-            tooltip: '정지',
-            iconSize: 30,
-            icon: const Icon(Icons.stop),
-            onPressed: editing ? null : reader.stop,
-          ),
-          IconButton(
-            key: const Key('next'),
-            tooltip: '다음 문장',
-            iconSize: 30,
-            icon: const Icon(Icons.skip_next),
-            onPressed: editing ? null : reader.next,
-          ),
-        ],
+                textStyle: const TextStyle(fontSize: 17),
+              ),
+              icon: Icon(playing ? Icons.pause : Icons.play_arrow),
+              label: Text(playing ? '일시정지' : (paused ? '이어 읽기' : '읽기')),
+              onPressed: empty
+                  ? null
+                  : () => playing ? reader.pause() : reader.play(),
+            ),
+            const SizedBox(width: 8),
+            IconButton(
+              key: const Key('stop'),
+              tooltip: '정지',
+              iconSize: 30,
+              icon: const Icon(Icons.stop),
+              onPressed: editing ? null : reader.stop,
+            ),
+            IconButton(
+              key: const Key('next'),
+              tooltip: '다음 문장',
+              iconSize: 30,
+              icon: const Icon(Icons.skip_next),
+              onPressed: editing ? null : reader.next,
+            ),
+          ],
+        ),
       ),
     );
   }

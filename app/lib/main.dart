@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
+
 import 'package:http/http.dart' as http;
 
 import 'app_state.dart';
@@ -24,9 +25,16 @@ Future<void> main() async {
   final device = FlutterTtsEngine(onLog: log);
   final engine = EngineSwitch({
     EngineKind.device.name: device,
-    EngineKind.azure.name: AzureEngine(JustAudioOut(), client: client, onLog: log),
-    EngineKind.gemini.name:
-        GeminiEngine(JustAudioOut(), client: client, onLog: log),
+    EngineKind.azure.name: AzureEngine(
+      JustAudioOut(),
+      client: client,
+      onLog: log,
+    ),
+    EngineKind.gemini.name: GeminiEngine(
+      JustAudioOut(),
+      client: client,
+      onLog: log,
+    ),
   }, initial: settings.engine.name);
   reader = ReaderController(engine);
 

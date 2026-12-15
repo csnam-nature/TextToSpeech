@@ -18,8 +18,11 @@ void main() {
     for (var i = 0; i < 10; i++) {
       await settle();
     }
-    expect(e.spoken.map((s) => s.trim()),
-        ['첫째 문장입니다.', '둘째 문장은 조금 깁니다.', '셋째로 끝납니다.']);
+    expect(e.spoken.map((s) => s.trim()), [
+      '첫째 문장입니다.',
+      '둘째 문장은 조금 깁니다.',
+      '셋째로 끝납니다.',
+    ]);
     expect(r.state, ReaderState.idle);
     expect(r.lastRun, contains('끝까지 읽음: 3문장'));
     expect(r.wordEvents, 8);
@@ -80,8 +83,10 @@ void main() {
     await r.pause();
     await r.resume();
     await settle();
-    expect(e.spoken.map((s) => s.trim()).toList(),
-        ['둘째 문장은 조금 깁니다.', '둘째 문장은 조금 깁니다.']);
+    expect(e.spoken.map((s) => s.trim()).toList(), [
+      '둘째 문장은 조금 깁니다.',
+      '둘째 문장은 조금 깁니다.',
+    ]);
   });
 
   test('누른 문장부터 읽고, 다음·이전 문장으로 옮김', () async {
@@ -152,8 +157,7 @@ void main() {
       await r.setText(para);
       await r.play();
       // 문장 사이 쉼 0.4초 → 짧은 쉼 기호로 잇기.
-      expect(e.spoken.single,
-          '하나입니다.$pauseMark둘$pauseMark입니다.$pauseMark셋입니다.');
+      expect(e.spoken.single, '하나입니다.$pauseMark둘$pauseMark입니다.$pauseMark셋입니다.');
       expect(e.prepared.last, '넷째 문단입니다.');
       expect((r.index, r.indexEnd), (0, 3));
       e.finish();
@@ -216,8 +220,10 @@ void main() {
     final e = FakeEngine(autoComplete: true);
     final r = ReaderController(e);
     await r.setText('요금은 15,000원입니다. 사과 3개 [쉼] 배 2개.');
-    expect(r.sentences.map((s) => s.text.trim()),
-        ['요금은 만 오천 원입니다.', '사과 세 개 배 두 개.']);
+    expect(r.sentences.map((s) => s.text.trim()), [
+      '요금은 만 오천 원입니다.',
+      '사과 세 개 배 두 개.',
+    ]);
     expect(r.originalSentences.first.text.trim(), '요금은 15,000원입니다.');
     await r.play();
     for (var i = 0; i < 10; i++) {

@@ -96,8 +96,10 @@ void main() {
     s.gmCustom = '천천히';
     await Future<void>.delayed(Duration.zero);
 
-    expect(keys.values,
-        {AppSettings.azKeyName: 'az-secret', AppSettings.gmKeyName: 'gm-secret'});
+    expect(keys.values, {
+      AppSettings.azKeyName: 'az-secret',
+      AppSettings.gmKeyName: 'gm-secret',
+    });
     final p = await SharedPreferences.getInstance();
     final stored = [for (final k in p.getKeys()) '${p.get(k)}'].join(' ');
     expect(stored, isNot(contains('secret')));
@@ -123,8 +125,10 @@ void main() {
     s.engine = EngineKind.gemini;
     s.setVoiceFor('F', 'Leda');
     final p = await SharedPreferences.getInstance();
-    expect((p.getString('tts.vF'), p.getString('tts.azF'), p.getString('tts.gmF')),
-        ('ko-kr-x-ism-local', 'ko-KR-SunHiNeural', 'Leda'));
+    expect(
+      (p.getString('tts.vF'), p.getString('tts.azF'), p.getString('tts.gmF')),
+      ('ko-kr-x-ism-local', 'ko-KR-SunHiNeural', 'Leda'),
+    );
     s.engine = EngineKind.device;
     expect(s.voiceFor('F'), 'ko-kr-x-ism-local');
   });
@@ -132,6 +136,25 @@ void main() {
   test('보안 저장소를 못 읽어도 앱은 켜짐', () async {
     final s = await AppSettings.load(keys: _BrokenKeys());
     expect((s.azKey, s.gmKey), ('', ''));
+  });
+
+  test('화면 색·글자 크기: 기본값, 저장, 이상한 값', () async {
+    var s = await AppSettings.load(keys: MemoryKeyStore());
+    expect((s.theme, s.textSize), ('system', 1.0));
+    s
+      ..theme = 'dark'
+      ..textSize = 1.3;
+    s = await restart();
+    expect((s.theme, s.textSize), ('dark', 1.3));
+    expect(AppSettings.textSizeLabel(s.textSize), '더 크게');
+
+    SharedPreferences.resetStatic();
+    SharedPreferences.setMockInitialValues({
+      'tts.theme': 'purple',
+      'tts.textSize': '9',
+    });
+    s = await AppSettings.load(keys: MemoryKeyStore());
+    expect((s.theme, s.textSize), ('system', 1.0));
   });
 
   test('화면에 보일 값', () {

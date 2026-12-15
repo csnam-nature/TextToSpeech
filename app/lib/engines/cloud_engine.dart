@@ -70,9 +70,12 @@ abstract class CloudEngine extends SpeechEngine {
     }
     final f = fetch(text);
     _cache[k] = f;
-    f.then((_) {}, onError: (Object _) {
-      if (identical(_cache[k], f)) _cache.remove(k);
-    });
+    f.then(
+      (_) {},
+      onError: (Object _) {
+        if (identical(_cache[k], f)) _cache.remove(k);
+      },
+    );
     while (_cache.length > cacheSize) {
       _cache.remove(_cache.keys.first);
     }
@@ -142,7 +145,7 @@ abstract class CloudEngine extends SpeechEngine {
 /// Azure 신경망 음성. 문장마다 MP3를 받고, 속도·음높이는 요청(SSML)에 넣습니다.
 class AzureEngine extends CloudEngine {
   AzureEngine(super.out, {required http.Client client, super.onLog})
-      : api = AzureClient(client);
+    : api = AzureClient(client);
 
   final AzureClient api;
 
@@ -164,22 +167,23 @@ class AzureEngine extends CloudEngine {
 
   @override
   String cacheKey(String text) => [
-        'az',
-        region.trim().toLowerCase(),
-        _voiceName,
-        speed.toStringAsFixed(2),
-        pitch.toStringAsFixed(2),
-        text,
-      ].join('|');
+    'az',
+    region.trim().toLowerCase(),
+    _voiceName,
+    speed.toStringAsFixed(2),
+    pitch.toStringAsFixed(2),
+    text,
+  ].join('|');
 
   @override
   Future<Uint8List> fetch(String text) => api.synth(
-      region: region,
-      key: key.trim(),
-      voice: _voiceName,
-      text: text,
-      rate: speed,
-      pitch: pitch);
+    region: region,
+    key: key.trim(),
+    voice: _voiceName,
+    text: text,
+    rate: speed,
+    pitch: pitch,
+  );
 
   @override
   String get mime => 'audio/mpeg';
@@ -206,7 +210,7 @@ class AzureEngine extends CloudEngine {
 /// 음높이는 바꿀 수 없고, 속도는 재생 속도로 바꿉니다.
 class GeminiEngine extends CloudEngine {
   GeminiEngine(super.out, {required http.Client client, super.onLog})
-      : api = GeminiClient(client);
+    : api = GeminiClient(client);
 
   final GeminiClient api;
 
@@ -238,7 +242,12 @@ class GeminiEngine extends CloudEngine {
 
   @override
   Future<Uint8List> fetch(String text) => api.synth(
-      key: key.trim(), model: model, voice: _voiceName, text: text, style: style);
+    key: key.trim(),
+    model: model,
+    voice: _voiceName,
+    text: text,
+    style: style,
+  );
 
   @override
   String get mime => 'audio/wav';

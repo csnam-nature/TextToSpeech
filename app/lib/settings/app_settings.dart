@@ -23,8 +23,10 @@ class AppSettings extends ChangeNotifier {
     _pitch = _num('pitch', 1, minPitch, maxPitch);
     _gap = _num('gap', 0, 0, maxGap);
     _gender = _get('g') == 'M' ? 'M' : 'F';
-    _engine = EngineKind.values.firstWhere((e) => e.name == _get('engine'),
-        orElse: () => EngineKind.device);
+    _engine = EngineKind.values.firstWhere(
+      (e) => e.name == _get('engine'),
+      orElse: () => EngineKind.device,
+    );
     _azRegion = _get('azRegion') ?? AzureClient.defaultRegion;
     final m = _get('gmModel') ?? '';
     _gmModel = GeminiClient.models.any((x) => x.id == m)
@@ -33,12 +35,18 @@ class AppSettings extends ChangeNotifier {
     final st = _get('gmStyle') ?? 'anchor';
     _gmStyle = GeminiClient.styles.any((x) => x.id == st) ? st : 'anchor';
     _gmCustom = _get('gmCustom') ?? '';
+    final th = _get('theme') ?? 'system';
+    _theme = themes.contains(th) ? th : 'system';
+    final ts = double.tryParse(_get('textSize') ?? '');
+    _textSize = textSizes.contains(ts) ? ts! : 1.0;
   }
 
   static const azKeyName = 'tts.azKey';
   static const gmKeyName = 'tts.gmKey';
 
-  static Future<AppSettings> load({KeyStore keys = const SecureKeyStore()}) async {
+  static Future<AppSettings> load({
+    KeyStore keys = const SecureKeyStore(),
+  }) async {
     final prefs = await SharedPreferences.getInstance();
     Future<String> read(String n) async {
       try {
@@ -50,7 +58,11 @@ class AppSettings extends ChangeNotifier {
     }
 
     return AppSettings._(
-        prefs, keys, await read(azKeyName), await read(gmKeyName));
+      prefs,
+      keys,
+      await read(azKeyName),
+      await read(gmKeyName),
+    );
   }
 
   final KeyStore _keys;
@@ -206,6 +218,33 @@ class AppSettings extends ChangeNotifier {
 
   /// Gemini에 보낼 말투 지시문.
   String get gmStyleText => GeminiClient.styleText(_gmStyle, _gmCustom);
+
+  /// 화면 색: 휴대폰 설정 따름(system), 밝게(light), 어둡게(dark).
+  static const themes = ['system', 'light', 'dark'];
+
+  late String _theme;
+  String get theme => _theme;
+  set theme(String v) {
+    _theme = themes.contains(v) ? v : 'system';
+    _set('theme', _theme);
+  }
+
+  /// 글자 크기 배율. 휴대폰의 글자 크기 설정 위에 한 번 더 곱합니다.
+  static const textSizes = [1.0, 1.15, 1.3, 1.5];
+
+  late double _textSize;
+  double get textSize => _textSize;
+  set textSize(double v) {
+    _textSize = textSizes.contains(v) ? v : 1.0;
+    _set('textSize', _textSize.toString());
+  }
+
+  static String textSizeLabel(double v) => switch (v) {
+    1.15 => '크게',
+    1.3 => '더 크게',
+    1.5 => '아주 크게',
+    _ => '보통',
+  };
 
   /// 화면에 보일 값들.
   static String rateLabel(double v) => '${_fmt(v)}배';

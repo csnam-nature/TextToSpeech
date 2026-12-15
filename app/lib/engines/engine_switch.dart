@@ -7,8 +7,8 @@ import 'speech_engine.dart';
 /// 읽기 쪽은 이것 하나만 알고, 설정에서 엔진을 바꾸면 [select]로 갈아 끼웁니다.
 class EngineSwitch extends SpeechEngine {
   EngineSwitch(Map<String, SpeechEngine> engines, {required String initial})
-      : _engines = Map.unmodifiable(engines),
-        _id = initial {
+    : _engines = Map.unmodifiable(engines),
+      _id = initial {
     assert(_engines.containsKey(initial));
     for (final e in _engines.values) {
       if (e is CloudEngine) {

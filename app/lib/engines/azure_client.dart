@@ -12,7 +12,7 @@ import 'speech_engine.dart';
 /// 문서: https://learn.microsoft.com/azure/ai-services/speech-service/rest-text-to-speech
 class AzureClient {
   AzureClient(this._http, {DateTime Function()? clock})
-      : _now = clock ?? DateTime.now;
+    : _now = clock ?? DateTime.now;
 
   final http.Client _http;
   final DateTime Function() _now;
@@ -32,14 +32,16 @@ class AzureClient {
   static String _region(String region) => region.trim().toLowerCase();
 
   static Uri _base(String region, String path) => Uri.https(
-      '${Uri.encodeComponent(_region(region))}.tts.speech.microsoft.com', path);
+    '${Uri.encodeComponent(_region(region))}.tts.speech.microsoft.com',
+    path,
+  );
 
   static CloudError _classify(int status) => switch (status) {
-        401 || 403 => CloudError('auth', status: status),
-        429 => CloudError('limit', status: status),
-        400 => CloudError('bad', status: status),
-        _ => CloudError('http', status: status),
-      };
+    401 || 403 => CloudError('auth', status: status),
+    429 => CloudError('limit', status: status),
+    400 => CloudError('bad', status: status),
+    _ => CloudError('http', status: status),
+  };
 
   Future<http.Response> _call(Future<http.Response> Function() send) async {
     try {
@@ -59,17 +61,22 @@ class AzureClient {
       return c.$1;
     }
     final url = Uri.https(
-        '${Uri.encodeComponent(_region(region))}.api.cognitive.microsoft.com',
-        '/sts/v1.0/issueToken');
-    final res = await _call(() =>
-        _http.post(url, headers: {'Ocp-Apim-Subscription-Key': key}));
+      '${Uri.encodeComponent(_region(region))}.api.cognitive.microsoft.com',
+      '/sts/v1.0/issueToken',
+    );
+    final res = await _call(
+      () => _http.post(url, headers: {'Ocp-Apim-Subscription-Key': key}),
+    );
     if (res.statusCode != 200) throw _classify(res.statusCode);
     _tokens[id] = (res.body, _now());
     return res.body;
   }
 
-  Future<http.Response> _withAuth(String region, String key,
-      Future<http.Response> Function(Map<String, String> h) send) async {
+  Future<http.Response> _withAuth(
+    String region,
+    String key,
+    Future<http.Response> Function(Map<String, String> h) send,
+  ) async {
     final res = await _call(() => send({'Ocp-Apim-Subscription-Key': key}));
     if (res.statusCode != 401) return res;
     final t = await _bearer(region, key);
@@ -78,17 +85,24 @@ class AzureClient {
 
   /// 한국어 목소리 목록.
   Future<List<VoiceInfo>> listVoices(String region, String key) async {
-    final res = await _withAuth(region, key,
-        (h) => _http.get(_base(region, '/cognitiveservices/voices/list'), headers: h));
+    final res = await _withAuth(
+      region,
+      key,
+      (h) => _http.get(
+        _base(region, '/cognitiveservices/voices/list'),
+        headers: h,
+      ),
+    );
     if (res.statusCode != 200) throw _classify(res.statusCode);
     final all = jsonList(res.bodyBytes);
     return [
       for (final v in all)
         if (v is Map && '${v['Locale']}'.toLowerCase() == 'ko-kr')
           azureVoice(
-              '${v['ShortName']}',
-              '${v['LocalName'] ?? v['DisplayName'] ?? v['ShortName']}',
-              '${v['Gender']}'),
+            '${v['ShortName']}',
+            '${v['LocalName'] ?? v['DisplayName'] ?? v['ShortName']}',
+            '${v['Gender']}',
+          ),
     ];
   }
 
@@ -103,28 +117,32 @@ class AzureClient {
   }) async {
     final body = ssml(text, voice, rate, pitch);
     final res = await _withAuth(
-        region,
-        key,
-        (h) => _http.post(_base(region, '/cognitiveservices/v1'),
-            headers: {
-              ...h,
-              'Content-Type': 'application/ssml+xml',
-              'X-Microsoft-OutputFormat': format,
-            },
-            body: body));
+      region,
+      key,
+      (h) => _http.post(
+        _base(region, '/cognitiveservices/v1'),
+        headers: {
+          ...h,
+          'Content-Type': 'application/ssml+xml',
+          'X-Microsoft-OutputFormat': format,
+        },
+        body: body,
+      ),
+    );
     if (res.statusCode != 200) throw _classify(res.statusCode);
     return res.bodyBytes;
   }
 
   static String _xml(String s) => s.replaceAllMapped(
-      RegExp(r'''[&<>"']'''),
-      (m) => const {
-            '&': '&amp;',
-            '<': '&lt;',
-            '>': '&gt;',
-            '"': '&quot;',
-            "'": '&apos;',
-          }[m[0]]!);
+    RegExp(r'''[&<>"']'''),
+    (m) => const {
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&apos;',
+    }[m[0]]!,
+  );
 
   static String _pct(double x) {
     final n = x.round();
@@ -141,10 +159,8 @@ class AzureClient {
   static String message(Object e) {
     final kind = e is CloudError ? e.kind : '';
     return switch (kind) {
-      'auth' =>
-        'Azure 키나 지역이 맞지 않아요. Azure 포털의 "키 및 엔드포인트"에서 키와 지역(예: koreacentral)을 다시 확인해 주세요.',
-      'limit' =>
-        'Azure 요청 한도에 걸렸어요. 무료(F0) 플랜은 한 달 사용량과 요청 속도에 제한이 있어요. 잠시 뒤 다시 시도해 주세요.',
+      'auth' => 'Azure 키나 지역이 맞지 않아요. Azure 포털의 "키 및 엔드포인트"에서 키와 지역(예: koreacentral)을 다시 확인해 주세요.',
+      'limit' => 'Azure 요청 한도에 걸렸어요. 무료(F0) 플랜은 한 달 사용량과 요청 속도에 제한이 있어요. 잠시 뒤 다시 시도해 주세요.',
       'bad' => 'Azure가 요청을 거절했어요. 목소리 이름이나 문장에 문제가 있을 수 있어요.',
       'network' => 'Azure에 연결하지 못했어요. 인터넷 연결과 지역 이름을 확인해 주세요.',
       _ => 'Azure 음성을 만들지 못했어요 (${e is CloudError ? e.status : e}).',
@@ -159,5 +175,6 @@ VoiceInfo azureVoice(String shortName, String localName, String gender) =>
       'locale': 'ko-KR',
       'gender': gender.toLowerCase(),
       'network_required': '0',
-      'display': '$localName ${shortName.replaceAll(RegExp(r'^ko-KR-|Neural$'), '')}',
+      'display':
+          '$localName ${shortName.replaceAll(RegExp(r'^ko-KR-|Neural$'), '')}',
     });

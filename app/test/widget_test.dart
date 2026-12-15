@@ -17,20 +17,23 @@ Future<(FakeEngine, AppState)> pumpApp(
   double width = 400,
   double height = 800,
   String initial = text,
+  Map<String, Object> prefs = const {},
 }) async {
   tester.view.physicalSize = Size(width, height);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   SharedPreferences.resetStatic();
-  SharedPreferences.setMockInitialValues({'tts.text': initial});
-  final engine = FakeEngine(voices: [
-    VoiceInfo({'name': 'ko-kr-x-ism-local', 'locale': 'ko-KR'}),
-    VoiceInfo({
-      'name': 'ko-kr-x-kod-network',
-      'locale': 'ko-KR',
-      'network_required': '1'
-    }),
-  ]);
+  SharedPreferences.setMockInitialValues({'tts.text': initial, ...prefs});
+  final engine = FakeEngine(
+    voices: [
+      VoiceInfo({'name': 'ko-kr-x-ism-local', 'locale': 'ko-KR'}),
+      VoiceInfo({
+        'name': 'ko-kr-x-kod-network',
+        'locale': 'ko-KR',
+        'network_required': '1',
+      }),
+    ],
+  );
   final settings = await AppSettings.load(keys: MemoryKeyStore());
   final app = AppState(settings: settings, reader: ReaderController(engine));
   await app.loadVoices();
@@ -118,7 +121,11 @@ void main() {
 
     await tester.tap(find.byKey(const Key('stop')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('text')), findsOneWidget, reason: '멈추면 다시 글 입력');
+    expect(
+      find.byKey(const Key('text')),
+      findsOneWidget,
+      reason: '멈추면 다시 글 입력',
+    );
   });
 
   testWidgets('숫자를 바꿔 읽어도 화면은 원문 숫자를 강조', (tester) async {
@@ -166,7 +173,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(app.settings.gender, 'M');
     expect(engine.voice?.name, 'ko-kr-x-kod-network');
-    expect(find.byKey(const Key('voiceNote')), findsOneWidget, reason: '인터넷 필요 안내');
+    expect(
+      find.byKey(const Key('voiceNote')),
+      findsOneWidget,
+      reason: '인터넷 필요 안내',
+    );
 
     final p = await SharedPreferences.getInstance();
     expect(p.getString('tts.g'), 'M');

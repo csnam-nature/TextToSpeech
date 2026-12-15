@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import 'package:ko_text/ko_text.dart';
+
 import '../engines/speech_engine.dart';
 
 enum ReaderState { idle, playing, paused }
@@ -14,7 +15,7 @@ enum ReaderState { idle, playing, paused }
 /// 그 문장 처음부터 다시 읽습니다.
 class ReaderController extends ChangeNotifier {
   ReaderController(this.engine, {DateTime Function()? clock})
-      : _now = clock ?? DateTime.now;
+    : _now = clock ?? DateTime.now;
 
   final SpeechEngine engine;
   final DateTime Function() _now;
@@ -63,9 +64,9 @@ class ReaderController extends ChangeNotifier {
     final w = word;
     if (w == null || _index >= _original.length) return null;
     final map = _maps.putIfAbsent(
-        _index,
-        () => OffsetMap.build(
-            _original[_index].text, _sentences[_index].text));
+      _index,
+      () => OffsetMap.build(_original[_index].text, _sentences[_index].text),
+    );
     final r = map.map(w.$1, w.$2);
     return r.$2 > r.$1 ? r : null;
   }
@@ -129,8 +130,10 @@ class ReaderController extends ChangeNotifier {
     ];
     _sentences = [
       for (var i = 0; i < _original.length; i++)
-        Sentence(stripPauses(_marked[i]),
-            paragraphEnd: _original[i].paragraphEnd),
+        Sentence(
+          stripPauses(_marked[i]),
+          paragraphEnd: _original[i].paragraphEnd,
+        ),
     ];
   }
 
@@ -181,8 +184,10 @@ class ReaderController extends ChangeNotifier {
     _gen++;
     _state = ReaderState.paused;
     _resumeOffset = _wordStart ?? _chunkBase;
-    log('일시정지 ($reason), 문장 ${_index + 1}'
-        '${_resumeOffset > 0 ? ' $_resumeOffset번째 글자' : ' 처음'}부터 이어 읽기 예정');
+    log(
+      '일시정지 ($reason), 문장 ${_index + 1}'
+      '${_resumeOffset > 0 ? ' $_resumeOffset번째 글자' : ' 처음'}부터 이어 읽기 예정',
+    );
     await engine.stop();
   }
 
@@ -243,9 +248,9 @@ class ReaderController extends ChangeNotifier {
           continue;
         }
         notifyListeners();
-        engine.prepareNext(_sentences.length > end
-            ? chunkText(end, groupEnd(end))
-            : null);
+        engine.prepareNext(
+          _sentences.length > end ? chunkText(end, groupEnd(end)) : null,
+        );
         final sw = Stopwatch()..start();
         final result = await engine.speak(text);
         if (gen != _gen) return;
@@ -281,14 +286,17 @@ class ReaderController extends ChangeNotifier {
       }
       notifyListeners();
       final sw = Stopwatch()..start();
-      final end = await engine.speak(chunk, onWord: (s, e) {
-        if (gen != _gen) return;
-        wordEvents++;
-        _runWordEvents++;
-        _wordStart = (base + s).clamp(0, full.length);
-        _wordEnd = (base + e).clamp(_wordStart!, full.length);
-        notifyListeners();
-      });
+      final end = await engine.speak(
+        chunk,
+        onWord: (s, e) {
+          if (gen != _gen) return;
+          wordEvents++;
+          _runWordEvents++;
+          _wordStart = (base + s).clamp(0, full.length);
+          _wordEnd = (base + e).clamp(_wordStart!, full.length);
+          notifyListeners();
+        },
+      );
       if (gen != _gen) return;
       final secs = (sw.elapsedMilliseconds / 1000).toStringAsFixed(1);
       switch (end) {
@@ -316,7 +324,8 @@ class ReaderController extends ChangeNotifier {
     final started = _runStarted;
     if (started != null) {
       final d = _now().difference(started);
-      lastRun = '끝까지 읽음: ${_sentences.length}문장, '
+      lastRun =
+          '끝까지 읽음: ${_sentences.length}문장, '
           '${d.inMinutes}분 ${d.inSeconds % 60}초, 단어 알림 $_runWordEvents회';
       log(lastRun!);
     }

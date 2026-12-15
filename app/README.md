@@ -1,8 +1,8 @@
 # 문장 읽어 주기 앱 (Flutter)
 
 웹 페이지 "문장 읽어 주기"(`web/`)를 안드로이드·iOS 앱으로 옮기는 Flutter 프로젝트입니다.
-지금은 **5단계(Azure·Gemini 목소리)** 상태입니다. 기기 음성 말고도 웹 페이지처럼 Azure 신경망 음성과 Gemini 음성(아나운서·PT 발표 말투)으로 읽을 수 있습니다.
-키 넣는 법과 확인 방법은 아래 "5단계 Azure·Gemini 키 넣기"에 있습니다. 화면·설정은 "4단계", 숫자 읽기는 "3단계", 화면 끄고 듣기는 "2단계 시험 항목"을 보세요.
+지금은 **6단계(잠금 화면과 화면 마무리)** 상태입니다. 기기 음성·Azure·Gemini 세 엔진 모두 화면을 끈 채 끝까지 읽고, 화면 색(밝게·어둡게)과 글자 크기를 고를 수 있습니다.
+확인 방법은 아래 "6단계 잠금 화면과 화면 마무리 확인하기"에 있습니다. 키 넣기는 "5단계", 화면·설정은 "4단계", 숫자 읽기는 "3단계", 화면 끄고 듣기 기본 항목은 "2단계 시험 항목"을 보세요.
 
 | 항목 | 값 |
 | --- | --- |
@@ -44,12 +44,12 @@ flutter doctor
 ```powershell
 git clone https://github.com/csnam-nature/TextToSpeech.git
 cd TextToSpeech
-git checkout flutter/step5-cloud
+git checkout flutter/step6-polish
 cd app
 flutter pub get
 ```
 
-이미 받아 두셨다면 `git fetch origin` 후 `git checkout flutter/step5-cloud`, `flutter pub get`을 하시면 됩니다. 이번 단계에서 패키지(just_audio, http, flutter_secure_storage)가 늘어서 `flutter pub get`이 꼭 필요합니다.
+이미 받아 두셨다면 `git fetch origin` 후 `git checkout flutter/step6-polish`, `flutter pub get`을 하시면 됩니다. 6단계는 새 패키지가 없지만, 5단계를 건너뛰고 오셨다면 `flutter pub get`이 꼭 필요합니다.
 
 ### 휴대폰에서 실행
 
@@ -82,10 +82,44 @@ flutter build apk --debug
 
 ```powershell
 flutter analyze    # 코드 검사
-flutter test       # 읽기 흐름·화면·Azure·Gemini 요청 시험 69개(인터넷·키 없이 가짜 응답으로)
+flutter test       # 읽기 흐름·화면·Azure·Gemini 요청 시험 88개(인터넷·키 없이 가짜 응답으로)
 cd packages\ko_text
 dart test          # 숫자 읽기·문장 나누기 시험 74개(웹과 같은 문장 포함)
 ```
+
+## 6단계 잠금 화면과 화면 마무리 확인하기
+
+세 엔진(기기 음성, Azure, Gemini)이 모두 같은 잠금 화면 연결을 씁니다. Azure·Gemini는 5단계 키를 넣은 뒤에 보시면 됩니다.
+
+### 새로 생긴 설정
+
+설정 맨 아래 **화면** 칸에 있습니다. 바꾸면 바로 적용되고 다시 켜도 남습니다.
+
+- 화면 색: 휴대폰 설정 따름 / 밝게 / 어둡게.
+- 글자 크기: 보통 / 크게 / 더 크게 / 아주 크게. 휴대폰의 글자 크기 설정 위에 한 번 더 키웁니다.
+
+### 휴대폰에서 볼 것
+
+| # | 할 일 | 기대 결과 |
+| --- | --- | --- |
+| 1 | 기기 음성으로 읽기 → 화면 끄기 → 끝까지 듣기 | 마지막 문장까지 읽고 멈춤. 잠금 화면에 "문장 3/11"처럼 지금 문장이 보임 |
+| 2 | Azure로 1번과 똑같이 | 문장 사이가 길게 끊기지 않고 끝까지 읽음(다음 문장을 미리 받아 둠) |
+| 3 | Gemini로 1번과 똑같이 | 끝까지 읽음. 잠금 화면에는 "문장 1~2/11"처럼 함께 읽는 묶음이 보임 |
+| 4 | Azure나 Gemini로 읽는 중 화면을 끄고, 잠금 화면에서 일시정지 → 재생, 다음 문장 | 화면을 켜지 않아도 쉬었다가 이어 읽고, 다음 문장으로 넘어감 |
+| 5 | Azure나 Gemini로 읽는 중 화면을 끄고 와이파이·데이터를 끔 | 읽기가 멈추고 잠금 화면에 멈춘 이유("인터넷 연결을 확인해 주세요" 같은 글)와 "문장 N/11에서 멈춤"이 보임. 인터넷을 켜고 잠금 화면에서 재생하면 그 문장부터 다시 읽음 |
+| 6 | Azure나 Gemini로 읽는 중 전화 받기(다른 휴대폰으로 걸기) → 끊기 | 전화 오면 멈추고, 끊으면 이어 읽음. 같은 문장이 두 번 겹쳐 나오지 않음 |
+| 7 | Azure나 Gemini로 읽는 중 이어폰 빼기 | 바로 멈춤(스피커로 크게 나오지 않음) |
+| 8 | 설정 → 화면 색 **어둡게** | 읽기 화면·설정·읽기 사전·읽는 대로 보기가 모두 어두운 색. 강조된 문장도 잘 보임 |
+| 9 | 설정 → 글자 크기 **아주 크게**, 휴대폰 설정의 글자 크기도 크게 | 글이 커지고, 아래 버튼 줄이나 설정의 버튼이 화면 밖으로 잘리지 않음(좁으면 버튼 줄이 조금 작아짐) |
+| 10 | 휴대폰을 가로로 돌림(쓰기 화면과 읽는 중 모두) | 글 칸이 충분히 보이고 설정은 오른쪽 서랍으로 열림 |
+| 11 | 태블릿(또는 `flutter run -d chrome`에서 창을 넓게) 세로·가로 | 세로는 설정이 서랍, 가로는 글과 설정이 나란히. 아주 넓으면 글 칸은 읽기 좋은 너비(760)로 가운데 |
+
+계획서의 6단계 완료 기준은 "휴대폰·태블릿 × 세로·가로 네 가지에서 화면이 깨지지 않음, 세 엔진 모두 잠금 상태로 끝까지 읽음"입니다.
+화면 네 가지는 PC 시험(`flutter test`의 layout_test)에서 보통 글자와 가장 큰 글자로 모두 넘침이 없는 것을 확인했습니다. 잠금 화면에서 소리가 끝까지 나는지는 휴대폰에서만 알 수 있어 1~3번이 꼭 필요합니다.
+
+### 화면을 끄면 중간에 멈출 때
+
+삼성 휴대폰은 배터리 절약 때문에 화면이 꺼진 앱을 멈추기도 합니다. 그러면 설정 → 애플리케이션 → 문장 읽어 주기 → 배터리 → **제한 없음**으로 바꾼 뒤 다시 해 보세요. 그래도 멈추면 앱의 ⋮ → 기록 보기 내용을 알려 주세요.
 
 ## 5단계 Azure·Gemini 키 넣기
 
@@ -168,7 +202,7 @@ dart test          # 숫자 읽기·문장 나누기 시험 74개(웹과 같은 
 
 - 600 미만(휴대폰 세로): 설정이 따로 열리는 화면.
 - 600~839(휴대폰 가로, 작은 태블릿): 설정이 오른쪽에서 나오는 서랍.
-- 840 이상(태블릿 가로): 왼쪽에 글, 오른쪽에 설정이 늘 함께 보임.
+- 840 이상(태블릿 가로): 왼쪽에 글, 오른쪽에 설정이 늘 함께 보임. 글 칸은 최대 760 너비로 가운데에 둡니다(6단계).
 
 태블릿이 없으면 PC에서 `flutter run -d chrome`으로 켜고 브라우저 창 너비를 줄였다 늘려 보시면 같은 배치를 볼 수 있습니다.
 
@@ -280,6 +314,7 @@ flutter run                   # 아이폰을 USB로 연결, 아이폰의 개발�
 ```
 app/
   lib/main.dart                  앱 시작(설정 불러오기, 음성·잠금 화면 연결)
+  lib/app.dart                   화면 색(밝게·어둡게)과 글자 크기 적용
   lib/app_state.dart             설정을 읽기·엔진에 바로 적용
   lib/engines/                   엔진 공통 틀(speech_engine), 기기 음성(flutter_tts_engine), 엔진 바꾸기(engine_switch)
     azure_client.dart            web/azure-tts.js를 옮긴 것(목소리 목록, SSML, 토큰, 오류 안내)
@@ -287,10 +322,10 @@ app/
     cloud_engine.dart            받은 음성 보관·다음 문장 미리 받기·재생(Azure, Gemini 공통)
     audio_out.dart               받은 음성 재생(just_audio)
   lib/reader/                    문장 차례대로 읽기·일시정지·문장 사이 쉼(reader_controller), 예시·시험 글
-  lib/playback/background.dart   잠금 화면·이어폰 버튼(audio_service), 전화·이어폰 빠짐(audio_session)
+  lib/playback/background.dart   잠금 화면·이어폰 버튼(audio_service), 전화·이어폰 빠짐(audio_session), 잠금 화면에 보일 문장·오류
   lib/settings/                  설정 저장(app_settings), 키 보관(key_store, 휴대폰 보안 저장소), 목소리 고르기(voices)
   lib/ui/                        읽기 화면, 설정, 읽기 사전, 읽는 대로 보기, 기록
-  test/                          읽기 흐름·화면 시험(가짜 엔진 사용)
+  test/                          읽기 흐름·화면 시험(가짜 엔진 사용), 화면 크기별 넘침(layout_test), 잠금 화면 버튼(background_test)
   packages/ko_text/              숫자 읽기(정규화)·읽기 사전·문장 나누기·쉼 표시. Flutter 없이 dart test
     lib/src/normalize.dart       web/ko-normalize.js를 옮긴 것
     lib/src/align.dart           읽는 글의 단어 위치를 원문 위치로 옮기는 표(강조용)

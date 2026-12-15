@@ -66,7 +66,11 @@ class _CloudFieldsState extends State<CloudFields> {
           _keyField(const Key('azKey'), 'Azure 키', _azKey, (v) => s.azKey = v),
         ] else ...[
           _keyField(
-              const Key('gmKey'), 'Gemini API 키', _gmKey, (v) => s.gmKey = v),
+            const Key('gmKey'),
+            'Gemini API 키',
+            _gmKey,
+            (v) => s.gmKey = v,
+          ),
           const SizedBox(height: 12),
           _menu<String>(
             key: const Key('gmModel'),
@@ -100,7 +104,11 @@ class _CloudFieldsState extends State<CloudFields> {
           ],
         ],
         const SizedBox(height: 8),
-        Row(
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          runSpacing: 4,
           children: [
             FilledButton.tonalIcon(
               key: const Key('connect'),
@@ -109,11 +117,11 @@ class _CloudFieldsState extends State<CloudFields> {
                   ? const SizedBox(
                       width: 16,
                       height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2))
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
                   : const Icon(Icons.wifi_tethering),
               label: Text(app.connecting ? '확인 중…' : '연결 확인'),
             ),
-            const Spacer(),
             TextButton(
               key: const Key('clearKey'),
               onPressed: () {
@@ -130,34 +138,39 @@ class _CloudFieldsState extends State<CloudFields> {
           ],
         ),
         const SizedBox(height: 4),
-        Text('키는 이 휴대폰의 보안 저장소에만 저장되고, 음성을 받을 때만 '
-            '${azure ? 'Azure' : 'Google'}로 보내져요.',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant)),
+        Text(
+          '키는 이 휴대폰의 보안 저장소에만 저장되고, 음성을 받을 때만 '
+          '${azure ? 'Azure' : 'Google'}로 보내져요.',
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+        ),
       ],
     );
   }
 
-  Widget _keyField(Key key, String label, TextEditingController c,
-          ValueChanged<String> onChanged) =>
-      TextField(
-        key: key,
-        controller: c,
-        obscureText: !_showKey,
-        autocorrect: false,
-        enableSuggestions: false,
-        decoration: InputDecoration(
-          labelText: label,
-          border: const OutlineInputBorder(),
-          isDense: true,
-          suffixIcon: IconButton(
-            tooltip: _showKey ? '키 가리기' : '키 보기',
-            icon: Icon(_showKey ? Icons.visibility_off : Icons.visibility),
-            onPressed: () => setState(() => _showKey = !_showKey),
-          ),
-        ),
-        onChanged: onChanged,
-      );
+  Widget _keyField(
+    Key key,
+    String label,
+    TextEditingController c,
+    ValueChanged<String> onChanged,
+  ) => TextField(
+    key: key,
+    controller: c,
+    obscureText: !_showKey,
+    autocorrect: false,
+    enableSuggestions: false,
+    decoration: InputDecoration(
+      labelText: label,
+      border: const OutlineInputBorder(),
+      isDense: true,
+      suffixIcon: IconButton(
+        tooltip: _showKey ? '키 가리기' : '키 보기',
+        icon: Icon(_showKey ? Icons.visibility_off : Icons.visibility),
+        onPressed: () => setState(() => _showKey = !_showKey),
+      ),
+    ),
+    onChanged: onChanged,
+  );
 
   Widget _menu<T>({
     required Key key,
@@ -165,30 +178,29 @@ class _CloudFieldsState extends State<CloudFields> {
     required T value,
     required Map<T, String> items,
     required ValueChanged<T> onChanged,
-  }) =>
-      InputDecorator(
-        decoration: InputDecoration(
-            labelText: label,
-            border: const OutlineInputBorder(),
-            isDense: true,
-            contentPadding:
-                const EdgeInsets.symmetric(horizontal: 12, vertical: 4)),
-        child: DropdownButtonHideUnderline(
-          child: DropdownButton<T>(
-            key: key,
-            isExpanded: true,
-            value: value,
-            items: [
-              for (final e in items.entries)
-                DropdownMenuItem<T>(
-                  value: e.key,
-                  child: Text(e.value, overflow: TextOverflow.ellipsis),
-                ),
-            ],
-            onChanged: (v) {
-              if (v != null) onChanged(v);
-            },
-          ),
-        ),
-      );
+  }) => InputDecorator(
+    decoration: InputDecoration(
+      labelText: label,
+      border: const OutlineInputBorder(),
+      isDense: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+    ),
+    child: DropdownButtonHideUnderline(
+      child: DropdownButton<T>(
+        key: key,
+        isExpanded: true,
+        value: value,
+        items: [
+          for (final e in items.entries)
+            DropdownMenuItem<T>(
+              value: e.key,
+              child: Text(e.value, overflow: TextOverflow.ellipsis),
+            ),
+        ],
+        onChanged: (v) {
+          if (v != null) onChanged(v);
+        },
+      ),
+    ),
+  );
 }

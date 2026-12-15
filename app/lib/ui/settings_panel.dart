@@ -26,8 +26,9 @@ class SettingsPanel extends StatelessWidget {
     final s = app.settings;
     final theme = Theme.of(context);
     final choice = app.voiceChoice;
-    final small = theme.textTheme.bodySmall
-        ?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+    final small = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
     final noPitch = s.engine == EngineKind.gemini;
 
     return ListView(
@@ -65,11 +66,13 @@ class SettingsPanel extends StatelessWidget {
           key: const Key('gender'),
           segments: [
             ButtonSegment(
-                value: 'F',
-                label: Text('여성 · ${VoiceChoice.countLabel(app.voices, 'F')}')),
+              value: 'F',
+              label: Text('여성 · ${VoiceChoice.countLabel(app.voices, 'F')}'),
+            ),
             ButtonSegment(
-                value: 'M',
-                label: Text('남성 · ${VoiceChoice.countLabel(app.voices, 'M')}')),
+              value: 'M',
+              label: Text('남성 · ${VoiceChoice.countLabel(app.voices, 'M')}'),
+            ),
           ],
           selected: {s.gender},
           showSelectedIcon: false,
@@ -90,8 +93,11 @@ class SettingsPanel extends StatelessWidget {
         ),
         if (choice.note != null) ...[
           const SizedBox(height: 8),
-          _noteBox(context, Note(choice.note!, warn: choice.warn),
-              const Key('voiceNote')),
+          _noteBox(
+            context,
+            Note(choice.note!, warn: choice.warn),
+            const Key('voiceNote'),
+          ),
         ],
         const SizedBox(height: 16),
         _slider(
@@ -139,9 +145,42 @@ class SettingsPanel extends StatelessWidget {
           title: const Text('읽기 사전'),
           subtitle: Text('${dictEntries(s.dict).length}개 낱말을 바꿔 읽어요'),
           trailing: const Icon(Icons.chevron_right),
-          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-              builder: (_) => DictionaryPage(settings: s))),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => DictionaryPage(settings: s),
+            ),
+          ),
         ),
+        const Divider(),
+        const SizedBox(height: 8),
+        _title(context, '화면'),
+        Text('화면 색', style: small),
+        const SizedBox(height: 4),
+        _chips<String>(
+          key: 'theme',
+          values: AppSettings.themes,
+          selected: s.theme,
+          label: (v) => switch (v) {
+            'light' => '밝게',
+            'dark' => '어둡게',
+            _ => '휴대폰 설정 따름',
+          },
+          onSelected: (v) => s.theme = v,
+        ),
+        const SizedBox(height: 12),
+        Text('글자 크기', style: small),
+        const SizedBox(height: 4),
+        _chips<double>(
+          key: 'textSize',
+          values: AppSettings.textSizes,
+          selected: s.textSize,
+          label: AppSettings.textSizeLabel,
+          onSelected: (v) => s.textSize = v,
+        ),
+        const SizedBox(height: 4),
+        Text('휴대폰의 글자 크기 설정 위에 더 키워요.', style: small),
+        const SizedBox(height: 8),
+        const Divider(),
         ListTile(
           key: const Key('openLog'),
           contentPadding: EdgeInsets.zero,
@@ -149,9 +188,36 @@ class SettingsPanel extends StatelessWidget {
           title: const Text('기록 보기'),
           subtitle: const Text('읽기가 멈추거나 이상할 때 확인해요'),
           trailing: const Icon(Icons.chevron_right),
-          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-              builder: (_) => LogPage(reader: app.reader))),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => LogPage(reader: app.reader),
+            ),
+          ),
         ),
+      ],
+    );
+  }
+
+  Widget _chips<T>({
+    required String key,
+    required List<T> values,
+    required T selected,
+    required String Function(T) label,
+    required ValueChanged<T> onSelected,
+  }) {
+    return Wrap(
+      key: Key(key),
+      spacing: 8,
+      runSpacing: 4,
+      children: [
+        for (final v in values)
+          ChoiceChip(
+            key: Key('$key-$v'),
+            label: Text(label(v)),
+            selected: v == selected,
+            showCheckmark: false,
+            onSelected: (_) => onSelected(v),
+          ),
       ],
     );
   }
@@ -165,43 +231,50 @@ class SettingsPanel extends StatelessWidget {
         color: note.warn ? c.errorContainer : c.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(8),
       ),
-      child: Text(note.text,
-          style: TextStyle(
-              color: note.warn ? c.onErrorContainer : c.onSurfaceVariant)),
+      child: Text(
+        note.text,
+        style: TextStyle(
+          color: note.warn ? c.onErrorContainer : c.onSurfaceVariant,
+        ),
+      ),
     );
   }
 
   Widget _title(BuildContext context, String t) => Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: Text(t, style: Theme.of(context).textTheme.titleMedium),
-      );
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Text(t, style: Theme.of(context).textTheme.titleMedium),
+  );
 
   Widget _voiceMenu(VoiceChoice choice) {
     if (app.voices.isEmpty) {
       return const InputDecorator(
-        decoration: InputDecoration(border: OutlineInputBorder(), isDense: true),
+        decoration: InputDecoration(
+          border: OutlineInputBorder(),
+          isDense: true,
+        ),
         child: Text('기기 기본 목소리'),
       );
     }
     final word = choice.gender == 'M' ? '남성' : '여성';
     DropdownMenuItem<String> header(String t) => DropdownMenuItem<String>(
-          enabled: false,
-          value: '#$t',
-          child: Text(t, style: const TextStyle(fontWeight: FontWeight.bold)),
-        );
+      enabled: false,
+      value: '#$t',
+      child: Text(t, style: const TextStyle(fontWeight: FontWeight.bold)),
+    );
     DropdownMenuItem<String> item(VoiceInfo v) => DropdownMenuItem<String>(
-          value: v.name,
-          child: Text(v.label, overflow: TextOverflow.ellipsis),
-        );
+      value: v.name,
+      child: Text(v.label, overflow: TextOverflow.ellipsis),
+    );
     Widget shown(VoiceInfo v) => Align(
-          alignment: Alignment.centerLeft,
-          child: Text(v.label, overflow: TextOverflow.ellipsis),
-        );
+      alignment: Alignment.centerLeft,
+      child: Text(v.label, overflow: TextOverflow.ellipsis),
+    );
     return InputDecorator(
       decoration: const InputDecoration(
-          border: OutlineInputBorder(),
-          isDense: true,
-          contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 4)),
+        border: OutlineInputBorder(),
+        isDense: true,
+        contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
           key: const Key('voice'),
@@ -243,8 +316,14 @@ class SettingsPanel extends StatelessWidget {
         Row(
           children: [
             Text(label),
-            const Spacer(),
-            Text(text, key: Key('$key-value')),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                text,
+                key: Key('$key-value'),
+                textAlign: TextAlign.end,
+              ),
+            ),
           ],
         ),
         Slider(

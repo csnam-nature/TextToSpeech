@@ -31,8 +31,9 @@ class _PreviewSheetState extends State<PreviewSheet> {
         (i, r.originalSentences[i].text.trim(), r.sentences[i].text.trim()),
     ];
     final changed = rows.where((e) => e.$2 != e.$3).length;
-    final shown =
-        _onlyChanged ? rows.where((e) => e.$2 != e.$3).toList() : rows;
+    final shown = _onlyChanged
+        ? rows.where((e) => e.$2 != e.$3).toList()
+        : rows;
     return SizedBox(
       height: MediaQuery.sizeOf(context).height * 0.85,
       child: Padding(
@@ -48,23 +49,32 @@ class _PreviewSheetState extends State<PreviewSheet> {
                   : '숫자 읽기가 꺼져 있어 원문 그대로 읽어요 (바뀐 문장 $changed개)',
               key: const Key('previewCount'),
             ),
-            Row(
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
               children: [
-                const Text('바뀐 문장만'),
-                Switch(
-                  key: const Key('onlyChanged'),
-                  value: _onlyChanged,
-                  onChanged: (v) => setState(() => _onlyChanged = v),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('바뀐 문장만'),
+                    Switch(
+                      key: const Key('onlyChanged'),
+                      value: _onlyChanged,
+                      onChanged: (v) => setState(() => _onlyChanged = v),
+                    ),
+                  ],
                 ),
-                const Spacer(),
                 TextButton.icon(
                   key: const Key('previewDictionary'),
                   icon: const Icon(Icons.menu_book_outlined),
                   label: const Text('읽기 사전'),
                   onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                          builder: (_) =>
-                              DictionaryPage(settings: widget.app.settings))),
+                    MaterialPageRoute<void>(
+                      builder: (_) =>
+                          DictionaryPage(settings: widget.app.settings),
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -80,13 +90,17 @@ class _PreviewSheetState extends State<PreviewSheet> {
                         return Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('${i + 1}. $before',
-                                style:
-                                    TextStyle(color: scheme.onSurfaceVariant)),
+                            Text(
+                              '${i + 1}. $before',
+                              style: TextStyle(color: scheme.onSurfaceVariant),
+                            ),
                             if (before != after)
-                              Text('→ $after',
-                                  style: const TextStyle(
-                                      fontWeight: FontWeight.w600)),
+                              Text(
+                                '→ $after',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
                           ],
                         );
                       },

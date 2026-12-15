@@ -3,10 +3,10 @@ import 'package:read_aloud/engines/speech_engine.dart';
 import 'package:read_aloud/settings/voices.dart';
 
 VoiceInfo v(String name, {bool net = false}) => VoiceInfo({
-      'name': name,
-      'locale': 'ko-KR',
-      if (net) 'network_required': '1',
-    });
+  'name': name,
+  'locale': 'ko-KR',
+  if (net) 'network_required': '1',
+});
 
 void main() {
   final ismLocal = v('ko-kr-x-ism-local');
@@ -15,7 +15,12 @@ void main() {
   final unknown = v('ko-KR-language');
 
   test('고른 성별 목소리를 먼저, 좋은 것부터', () {
-    final c = VoiceChoice.of([ismLocal, ismNet, kodLocal, unknown], gender: 'F');
+    final c = VoiceChoice.of([
+      ismLocal,
+      ismNet,
+      kodLocal,
+      unknown,
+    ], gender: 'F');
     expect(c.own, [ismNet, ismLocal]);
     expect(c.rest, [kodLocal, unknown]);
     expect(c.voice, ismNet);
@@ -25,8 +30,11 @@ void main() {
   });
 
   test('저장된 목소리를 고름', () {
-    final c = VoiceChoice.of([ismLocal, ismNet, kodLocal],
-        gender: 'M', wanted: 'ko-kr-x-kod-local');
+    final c = VoiceChoice.of(
+      [ismLocal, ismNet, kodLocal],
+      gender: 'M',
+      wanted: 'ko-kr-x-kod-local',
+    );
     expect(c.voice, kodLocal);
     expect(c.note, isNull);
   });
@@ -44,8 +52,11 @@ void main() {
   });
 
   test('성별 모르는 목소리: 같은 성별 목소리가 있으면 대체가 아님', () {
-    final c = VoiceChoice.of([ismLocal, unknown],
-        gender: 'F', wanted: 'ko-KR-language');
+    final c = VoiceChoice.of(
+      [ismLocal, unknown],
+      gender: 'F',
+      wanted: 'ko-KR-language',
+    );
     expect(c.voice, unknown);
     expect(c.isSubstitute, isFalse);
     final m = VoiceChoice.of([unknown], gender: 'F');
