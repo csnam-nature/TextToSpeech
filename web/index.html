@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>문장 읽어 주기</title>
-<meta name="claude:search" content="한 페이지 분량의 한국어 문장을 붙여 넣고 여성 또는 남성 목소리를 골라 소리 내어 읽게 하는 텍스트 음성 변환(TTS) 도구입니다. 숫자·날짜·금액·단위를 한글 읽기로 바꿔 자연스럽게 읽고, 속도와 음높이를 조절하고, 재생·일시정지·정지를 할 수 있으며, 읽는 문장을 강조해 보여 줍니다. PC와 휴대폰 브라우저에서 설치 없이 기기의 음성 합성 기능을 쓰고, 키를 넣으면 Azure 신경망 음성이나 Google Gemini 음성으로도 읽습니다. Gemini 엔진은 아나운서·PT 발표 같은 말투 지시, 문장 안 쉼 표시, 본인 목소리를 녹음해 만든 내 목소리로 읽기를 지원합니다.">
+<meta name="claude:search" content="한 페이지 분량의 한국어 문장을 붙여 넣고 여성 또는 남성 목소리를 골라 소리 내어 읽게 하는 텍스트 음성 변환(TTS) 도구입니다. 숫자·날짜·금액·단위를 한글 읽기로 바꿔 자연스럽게 읽고, 속도와 음높이를 조절하고, 재생·일시정지·정지를 할 수 있으며, 읽는 문장을 강조해 보여 줍니다. PC와 휴대폰 브라우저에서 설치 없이 기기의 음성 합성 기능을 쓰고, 키를 넣으면 Azure 신경망 음성이나 Google Gemini 음성으로도 읽습니다. Gemini 엔진은 아나운서·PT 발표 같은 말투 지시, 문장 안 쉼 표시, 본인 목소리를 녹음해 만든 내 목소리로 읽기를 지원합니다. 읽은 음성을 MP3·WAV 파일로 저장해 저장 목록에서 다시 듣고 내려받을 수 있습니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -70,6 +70,18 @@ details summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--mute);
 .quote{margin:0;padding:10px 12px;border-left:3px solid var(--air);background:var(--panel);font-size:15px;line-height:1.6}
 .small{font-size:13px;line-height:1.55;color:var(--mute);margin:0}
 .mine{display:flex;flex-direction:column;gap:4px}.mine div{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}
+.save{display:flex;flex-direction:column;gap:6px}.save .btn2{width:100%}
+.lib{grid-column:1/-1;border-top:1px solid var(--line);padding-top:20px;display:flex;flex-direction:column;gap:10px}
+.lib .head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}.lib h2{font-size:17px;margin:0}
+#libList{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:10px}
+.item{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;background:var(--bg)}
+.item.now{border-color:var(--air);box-shadow:inset 3px 0 0 var(--air)}
+.item .title{font:inherit;font-weight:600;font-size:16px;border:1px solid transparent;border-radius:6px;padding:4px 6px;margin:0 -6px;background:transparent;color:var(--ink);width:calc(100% + 12px)}
+.item .title:hover,.item .title:focus{border-color:var(--line)}
+.item .meta{font-size:13px;color:var(--mute);line-height:1.5}
+.item .acts{display:flex;flex-wrap:wrap;gap:6px}.item .acts .btn2{min-height:40px;padding:0 12px;font-size:14px}
+.item .acts .del{border-color:var(--line);color:var(--mute)}
+.item audio{width:100%;height:40px}
 .ghost{border:0;background:none;color:var(--ink);text-decoration:underline;font:inherit;font-size:13px;cursor:pointer;min-height:32px}
 @media(max-width:860px){main{grid-template-columns:minmax(0,1fr);padding-bottom:120px}.console{position:static}
  .play{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:10px max(4vw,12px) calc(10px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line)}
@@ -139,7 +151,14 @@ details summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--mute);
   <div><label class="lbl" for="pitch"><span>음높이</span><span id="pitchV">보통</span></label><input type="range" id="pitch" min="0.6" max="1.4" step="0.1" value="1"></div>
   <div><label class="lbl" for="gap"><span>문장 사이 쉼</span><span id="gapV">없음</span></label><input type="range" id="gap" min="0" max="2" step="0.1" value="0"><p class="small">문장 안에서는 [쉼], [긴 쉼]이라고 적으면 쉬어요. 기기 음성은 표시만 지우고 읽어요.</p></div>
   <div class="play"><button type="button" id="go">▶ 읽기</button><button type="button" id="ps" disabled>일시정지</button><button type="button" id="st" disabled>정지</button></div>
+  <div class="save"><button type="button" id="save" class="btn2">음성 파일로 저장</button><div class="note" id="saveMsg" aria-live="polite"></div><button type="button" class="ghost" id="saveStop" hidden style="align-self:flex-start">그만 받기</button></div>
  </aside>
+ <section class="lib" id="lib" aria-labelledby="libH">
+  <div class="head"><h2 id="libH">저장한 음성</h2><span class="small" id="libUse"></span></div>
+  <div class="note" id="libMsg" aria-live="polite"></div>
+  <p class="small" id="libEmpty">아직 저장한 음성이 없어요. 읽을 글을 넣고 ‘음성 파일로 저장’을 누르면 여기에 쌓여요. 저장한 음성은 이 기기의 이 브라우저에만 있어요.</p>
+  <div id="libList"></div>
+ </section>
  <section class="tips">
   <h2>기기마다 들리는 목소리</h2>
   <ul>
@@ -154,6 +173,8 @@ details summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--mute);
 <script src="ko-normalize.js"></script>
 <script src="azure-tts.js"></script>
 <script src="gemini-tts.js"></script>
+<script src="audio-merge.js"></script>
+<script src="library.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -164,7 +185,7 @@ const SRC_SCRIPT='안녕하세요. 지금부터 제 목소리를 녹음하겠습
 const F=/sunhi|heami|yuna|jian|suhyun|sora|seoyeon|google 한국의|한국어 ?[12]\b|x-kob|x-ism|female|여성|woman/i;
 const M=/injoon|hyunsu|minsu|bongjin|gookmin|한국어 ?[34]\b|x-koc|x-kod|\bmale\b|남성|\bman\b/i;
 const AZ=window.AzureTTS,GM=window.GeminiTTS,audio=new Audio();audio.preload='auto';
-let engine='device',azVoices=[],azReady=false,cache=new Map(),silent=null,gmMine=[],gmReady=false;
+let engine='device',azVoices=[],azReady=false,cache=new Map(),blobOf=new Map(),silent=null,gmMine=[],gmReady=false;
 let voices=[],gender='F',chosen={F:'',M:''},parts=[],idx=0,idxEnd=1,state='idle',token=0,cur=null;
 const isAndroid=/android/i.test(navigator.userAgent);
 const store={get(k,d){try{const v=localStorage.getItem('tts.'+k);return v===null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem('tts.'+k,v)}catch(e){}}};
@@ -284,32 +305,32 @@ function after(my,fn){const g=+gap.value;if(g>0)setTimeout(()=>{if(my===token&&s
 
 /* ---------- 인터넷 음성(Azure, Gemini) ---------- */
 const GM_MAX=300;
-function netEnd(i){
+function netEnd(i,P=parts){
   if(engine!=='gemini')return i+1;
   let j=i,len=0;                      /* Gemini는 같은 문단의 문장을 300자 안에서 묶어 한 번에 받음: 말투가 자연스럽게 이어지고 요청 수가 줄어듦 */
-  while(j<parts.length){const n=parts[j].t.length;if(j>i&&len+n>GM_MAX)break;len+=n;j++;if(parts[j-1].br)break}
+  while(j<P.length){const n=P[j].t.length;if(j>i&&len+n>GM_MAX)break;len+=n;j++;if(P[j-1].br)break}
   return j;
 }
 function gapMark(){const g=+gap.value;return g>=0.7?'  ':g>=0.3?'  ':' '}
-function netText(i,j){return parts.slice(i,j).map(p=>say(p.t).trim()).join(gapMark()).trim()}
+function netText(i,j,P=parts){return P.slice(i,j).map(p=>say(p.t).trim()).join(gapMark()).trim()}
 /* Gemini 기본 목소리 이름만 넘김. 다른 엔진의 목소리(예: Azure SunHi)가 남아 있으면 성별에 맞는 기본 목소리로 */
 function gmVoiceName(v){if(v&&v.gm)return v.voiceURI;return gender==='M'?'Charon':'Kore'}
 function gmStyle(){if(!GM)return'';const id=$('gmStyle').value;if(id==='custom')return $('gmCustom').value.trim();const s=GM.STYLES.find(x=>x.id===id);return s?s.style:''}
-function netKey(i,j){return engine==='gemini'?['gm',$('gmModel').value,vs.value,gmStyle(),netText(i,j)].join('|'):['az',vs.value,rate.value,pitch.value,shift(),say(parts[i].t).trim()].join('|')}
+function netKey(i,j,P=parts){return engine==='gemini'?['gm',$('gmModel').value,vs.value,gmStyle(),netText(i,j,P)].join('|'):['az',vs.value,rate.value,pitch.value,shift(),say(P[i].t).trim()].join('|')}
 function keyOk(){return engine==='azure'?!!$('azKey').value.trim():!!$('gmKey').value.trim()}
-function netGet(i){
-  const j=netEnd(i),k=netKey(i,j);
+function netGet(i,P=parts){
+  const j=netEnd(i,P),k=netKey(i,j,P);
   if(!cache.has(k)){
     const v=current();
     const p=(engine==='azure'
-      ?AZ.synth($('azRegion').value,$('azKey').value.trim(),vs.value,say(parts[i].t).trim(),+rate.value,+pitch.value*shift())
-      :GM.synth($('gmKey').value.trim(),{model:$('gmModel').value,voice:gmVoiceName(v),replicated:!!(v&&v.mine),text:netText(i,j),style:gmStyle()})
-    ).then(b=>URL.createObjectURL(b));
+      ?AZ.synth($('azRegion').value,$('azKey').value.trim(),vs.value,say(P[i].t).trim(),+rate.value,+pitch.value*shift())
+      :GM.synth($('gmKey').value.trim(),{model:$('gmModel').value,voice:gmVoiceName(v),replicated:!!(v&&v.mine),text:netText(i,j,P),style:gmStyle()})
+    ).then(b=>{const u=URL.createObjectURL(b);blobOf.set(u,b);return u});
     p.catch(()=>cache.delete(k));cache.set(k,p);
   }
   return cache.get(k);
 }
-function clearCache(){cache.forEach(p=>p.then(u=>URL.revokeObjectURL(u),()=>{}));cache.clear()}
+function clearCache(){cache.forEach(p=>p.then(u=>{URL.revokeObjectURL(u);blobOf.delete(u)},()=>{}));cache.clear()}
 function netFail(e){note(engine==='azure'?AZ.message(e):GM.message(e),true);setState('pause')}
 function setRate(){const r=engine==='gemini'?+rate.value:1;audio.defaultPlaybackRate=r;audio.playbackRate=r;audio.preservesPitch=true;audio.webkitPreservesPitch=true}
 function speakNet(i){
@@ -347,6 +368,7 @@ function silentUrl(){
 }
 function unlock(){if(!NET())return;try{const u=silentUrl();if(u){audio.src=u;audio.play().catch(()=>{})}}catch(e){}}
 function start(){
+  libStop();
   if(state==='pause'&&NET()&&audio.src&&audio.src!==silent&&!audio.ended&&audio.currentTime>0){
     token++;const my=token,j=idxEnd;setState('play');audio.onended=()=>{if(my===token&&state==='play')after(my,()=>speakNet(j))};audio.play().catch(()=>speakNet(idx));return}
   if(state==='pause'){unlock();speakFrom(idx);return}
@@ -384,7 +406,7 @@ function setEngine(e){
   $('eDev').setAttribute('aria-pressed',engine==='device');$('eAz').setAttribute('aria-pressed',engine==='azure');$('eGm').setAttribute('aria-pressed',engine==='gemini');
   $('azBox').hidden=engine!=='azure';$('gmBox').hidden=engine!=='gemini';pitch.disabled=engine==='gemini';pitch.oninput();
   if(engine==='azure'&&!azVoices.length)azFallback();
-  loadVoices();
+  loadVoices();saveLabel();
 }
 $('eDev').onclick=()=>setEngine('device');$('eAz').onclick=()=>setEngine('azure');$('eGm').onclick=()=>setEngine('gemini');
 
@@ -483,6 +505,171 @@ $('gmRefresh').onclick=()=>{
   GM.listMyVoices(key).then(list=>{gmMine=list;gmSaveMine();gmRenderMine();loadVoices();note('만든 목소리 '+list.length+'개를 불러왔어요.')}).catch(e=>note(GM.message(e),true));
 };
 
+/* ---------- 음성 저장과 저장 목록 ---------- */
+const AM=window.AudioMerge,LIB=window.TTSLibrary;
+const ENGINE_NAME={device:'기기 음성',azure:'Azure',gemini:'Gemini'};
+let saveRun=null,libItems=[],libPlaying=null;
+function saveLabel(){$('save').textContent=engine==='device'?'글과 설정 저장':'음성 파일로 저장'}
+function saveNote(t,warn){const m=$('saveMsg');m.className='note'+(warn?' warn':'');m.textContent=t}
+function libNote(t,warn){const m=$('libMsg');m.className='note'+(warn?' warn':'');m.textContent=t}
+function titleOf(t){const s=(t.trim().split(/\n/)[0]||'').trim();return s.length>40?s.slice(0,40)+'…':s||'제목 없음'}
+function fmtDur(sec){const s=Math.max(1,Math.round(sec)),m=Math.floor(s/60),r=s%60;return m?m+'분'+(r?' '+r+'초':''):r+'초'}
+function fmtSize(b){return b>=1073741824?(b/1073741824).toFixed(1)+'GB':b>=1048576?(b/1048576).toFixed(1)+'MB':Math.max(1,Math.round(b/1024))+'KB'}
+function fmtDate(t,compact){const d=new Date(t),p=n=>String(n).padStart(2,'0');return compact?''+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes()):d.getFullYear()+'.'+p(d.getMonth()+1)+'.'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())}
+/* 저장하는 동안 설정을 못 바꾸게: 중간에 목소리가 바뀌면 파일 안에서 목소리가 섞임 */
+function lock(on){
+  document.querySelectorAll('.console button,.console input,.console select,.console textarea,#txt,#clr,#smp').forEach(el=>{
+    if(el.id==='saveStop')return;
+    if(on){el.dataset.was=el.disabled?'1':'';el.disabled=true}else{el.disabled=el.dataset.was==='1';delete el.dataset.was}
+  });
+  $('saveStop').hidden=!on;
+}
+function saveFail(e){
+  if(e&&e.name==='QuotaExceededError')return saveNote('저장 공간이 부족해요. 아래 목록에서 안 듣는 음성을 지우고 다시 해 보세요.',true);
+  if(e&&(e.message==='no-idb'||e.name==='SecurityError'||e.name==='InvalidStateError'))return saveNote('이 브라우저가 저장을 막았어요. 시크릿 창이거나 파일로 연 페이지라서일 수 있어요. 일반 창이나 웹 주소로 열어 보세요.',true);
+  if(e&&e.kind)return saveNote(engine==='azure'?AZ.message(e):GM.message(e),true);
+  saveNote('저장하지 못했어요 ('+((e&&(e.name||e.message))||e)+'). 다시 해 보세요.',true);
+}
+async function saveAudio(){
+  if(saveRun)return;
+  if(!LIB||!AM)return saveNote('library.js나 audio-merge.js 파일을 찾지 못했어요. index.html과 같은 폴더에 있어야 해요.',true);
+  const P=split(txt.value);
+  if(!P.length){txt.focus();return saveNote('저장할 문장을 먼저 넣어 주세요.',true)}
+  const v=current();
+  const item={title:titleOf(txt.value),created:Date.now(),engine,voice:vs.value,voiceLabel:v?label(v):'기기 기본 목소리',rate:+rate.value,pitch:+pitch.value,gap:+gap.value,text:txt.value,chars:txt.value.length,seconds:0,size:0};
+  if(engine==='device'){
+    /* 기기 음성은 소리를 파일로 받을 수 없어서, 읽을 문장과 설정만 저장하고 들을 때 다시 읽음 */
+    item.speak=P.map(p=>strip(say(p.t)).trim()).filter(Boolean);
+    item.pitchShift=Math.max(0.1,Math.min(2,+pitch.value*shift()));
+    try{await LIB.add(item,null);saveNote('글과 설정을 저장했어요. 기기 음성은 소리를 파일로 받을 수 없어서, 들을 때마다 이 기기에서 다시 읽어요.');refreshLib()}catch(e){saveFail(e)}
+    return;
+  }
+  if(!keyOk()){explain();return saveNote('먼저 위에 키를 넣어 주세요.',true)}
+  const starts=[];for(let i=0;i<P.length;i=netEnd(i,P))starts.push(i);
+  const chars=starts.reduce((n,i)=>n+(engine==='gemini'?netText(i,netEnd(i,P),P):say(P[i].t).trim()).length,0);
+  const todo=starts.filter(i=>!cache.has(netKey(i,netEnd(i,P),P))).length;
+  const ask=chars.toLocaleString('ko-KR')+'자를 '+ENGINE_NAME[engine]+'에서 '+starts.length+'개 조각으로 받아 음성 파일 하나로 저장해요.'
+    +(todo<starts.length?' 이미 들은 '+(starts.length-todo)+'개 조각은 다시 받지 않아요.':'')
+    +(engine==='azure'?' 받은 글자 수만큼 Azure 사용량에서 빠져요.':' 받은 만큼 Gemini 키의 사용량에서 빠져요.')+' 계속할까요?';
+  if(todo&&!confirm(ask))return;
+  if(state!=='idle')finish();
+  libStop();
+  const run={cancel:false};saveRun=run;lock(true);
+  try{
+    const blobs=[];
+    for(let g=0;g<starts.length;g++){
+      if(run.cancel)return saveNote('저장을 멈췄어요. 받아 둔 조각은 기억해 두어서, 다시 저장하면 이어서 받아요.');
+      saveNote(starts.length+'개 중 '+(g+1)+'번째 조각 받는 중');
+      const url=await netGet(starts[g],P);
+      blobs.push(blobOf.get(url)||await fetch(url).then(r=>r.blob()));
+    }
+    if(run.cancel)return saveNote('저장을 멈췄어요. 받아 둔 조각은 기억해 두어서, 다시 저장하면 이어서 받아요.');
+    saveNote('하나로 잇는 중');
+    const bytes=await Promise.all(blobs.map(b=>b.arrayBuffer().then(x=>new Uint8Array(x))));
+    const m=AM.merge(bytes,+gap.value),blob=new Blob([m.bytes],{type:m.mime});
+    Object.assign(item,{seconds:m.seconds,size:blob.size,mime:m.mime,ext:m.ext});
+    if(engine==='gemini'){item.model=$('gmModel').value;item.style=$('gmStyle').selectedOptions[0]?$('gmStyle').selectedOptions[0].textContent:''}
+    await LIB.persist();
+    await LIB.add(item,blob);
+    saveNote('저장했어요 ('+fmtDur(m.seconds)+', '+fmtSize(blob.size)+'). 아래 ‘저장한 음성’에서 다시 들을 수 있어요.');
+    refreshLib();
+  }catch(e){saveFail(e)}
+  finally{saveRun=null;lock(false)}
+}
+$('save').onclick=saveAudio;
+$('saveStop').onclick=()=>{if(saveRun){saveRun.cancel=true;saveNote('지금 받는 조각까지만 받고 멈춰요.')}};
+
+function libStop(){
+  const p=libPlaying;if(!p)return;libPlaying=null;
+  if(p.el){p.el.pause();p.el.remove()}
+  if(p.url)URL.revokeObjectURL(p.url);
+  if(p.speech&&S)S.cancel();
+  renderLib();
+}
+function libSpeak(it){
+  if(!S)return libNote('이 브라우저는 기기 음성 기능이 없어요.',true);
+  const me={id:it.id,speech:true};libPlaying=me;renderLib();
+  const v=S.getVoices().find(x=>(x.voiceURI||x.name)===it.voice);
+  libNote(it.voice&&!v?'저장할 때 쓴 목소리가 이 기기에 없어서 기본 목소리로 읽어요.':'');
+  let i=0;
+  const next=()=>{
+    if(libPlaying!==me)return;
+    if(i>=it.speak.length)return libStop();
+    const u=new SpeechSynthesisUtterance(it.speak[i++]);
+    if(v){u.voice=v;u.lang=v.lang}else u.lang='ko-KR';
+    u.rate=it.rate||1;u.pitch=it.pitchShift||1;
+    u.onend=()=>{if(libPlaying!==me)return;if(it.gap>0)setTimeout(next,it.gap*1000);else next()};
+    u.onerror=e=>{if(e.error==='interrupted'||e.error==='canceled')return;libStop();libNote('읽다가 멈췄어요 ('+e.error+'). 다시 눌러 주세요.',true)};
+    S.speak(u);
+  };
+  S.cancel();next();
+}
+function libPlay(it){
+  if(libPlaying&&libPlaying.id===it.id)return libStop();
+  libStop();if(state!=='idle')finish();libNote('');
+  if(it.engine==='device')return libSpeak(it);
+  LIB.getAudio(it.id).then(blob=>{
+    if(!blob)throw new Error('missing');
+    const el=document.createElement('audio'),url=URL.createObjectURL(blob),r=it.engine==='gemini'?it.rate||1:1;
+    el.controls=true;el.preservesPitch=true;el.webkitPreservesPitch=true;el.defaultPlaybackRate=r;el.src=url;el.playbackRate=r;
+    el.setAttribute('aria-label',it.title+' 재생');
+    libPlaying={id:it.id,el,url};renderLib();
+    el.play().catch(()=>{});
+  }).catch(()=>libNote('이 음성 파일을 찾지 못했어요. 지우고 다시 저장해 주세요.',true));
+}
+function libDownload(it){
+  LIB.getAudio(it.id).then(blob=>{
+    if(!blob)throw new Error('missing');
+    const a=document.createElement('a'),url=URL.createObjectURL(blob);
+    a.href=url;a.download=(it.title.replace(/[\\/:*?"<>|\r\n\t…]/g,' ').replace(/\s+/g,' ').trim().slice(0,40)||'음성')+'_'+fmtDate(it.created,true)+'.'+(it.ext||'mp3');
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  }).catch(()=>libNote('이 음성 파일을 찾지 못했어요.',true));
+}
+function libLoad(it){
+  if(state!=='idle')finish();
+  if(txt.value.trim()&&txt.value!==it.text&&!confirm('입력란의 글을 저장한 글로 바꿀까요? 지금 글은 사라져요.'))return;
+  txt.value=it.text;txt.oninput();txt.scrollIntoView({block:'nearest'});
+  libNote('“'+it.title+'”의 글을 입력란에 불러왔어요.');
+}
+function libDelete(it){
+  if(!confirm('“'+it.title+'”을(를) 지울까요? 되돌릴 수 없어요.'))return;
+  if(libPlaying&&libPlaying.id===it.id)libStop();
+  LIB.remove(it.id).then(()=>{libNote('“'+it.title+'”을(를) 지웠어요.');refreshLib()},()=>libNote('지우지 못했어요. 다시 해 보세요.',true));
+}
+function btn(t,cls,fn){const b=document.createElement('button');b.type='button';b.className='btn2'+(cls?' '+cls:'');b.textContent=t;b.onclick=fn;return b}
+function renderLib(){
+  const box=$('libList');box.innerHTML='';
+  $('libEmpty').hidden=libItems.length>0;
+  libItems.forEach(it=>{
+    const row=document.createElement('div'),title=document.createElement('input'),meta=document.createElement('div'),acts=document.createElement('div');
+    const on=libPlaying&&libPlaying.id===it.id;
+    row.className='item'+(on?' now':'');
+    title.className='title';title.value=it.title;title.setAttribute('aria-label','제목');title.maxLength=80;
+    title.onchange=()=>{const t=title.value.trim()||'제목 없음';title.value=t;it.title=t;LIB.rename(it.id,t).catch(()=>libNote('제목을 바꾸지 못했어요.',true))};
+    title.onkeydown=e=>{if(e.key==='Enter')title.blur()};
+    const bits=[fmtDate(it.created),ENGINE_NAME[it.engine]||it.engine,it.voiceLabel];
+    if(it.style)bits.push(it.style);
+    if(it.engine==='device')bits.push('글과 설정만 저장 · '+(it.chars||0).toLocaleString('ko-KR')+'자');
+    else bits.push(fmtDur(it.seconds),fmtSize(it.size));
+    if(it.engine==='gemini'&&it.rate&&it.rate!==1)bits.push('속도 '+it.rate.toFixed(1)+'배는 여기서 들을 때만 적용');
+    meta.className='meta';meta.textContent=bits.filter(Boolean).join(' · ');
+    acts.className='acts';
+    acts.appendChild(btn(on?'■ 닫기':'▶ 듣기','',()=>libPlay(it)));
+    if(it.engine!=='device')acts.appendChild(btn('내려받기','',()=>libDownload(it)));
+    acts.appendChild(btn('글 불러오기','',()=>libLoad(it)));
+    acts.appendChild(btn('지우기','del',()=>libDelete(it)));
+    row.appendChild(title);row.appendChild(meta);row.appendChild(acts);
+    if(on&&libPlaying.el)row.appendChild(libPlaying.el);
+    box.appendChild(row);
+  });
+}
+function refreshLib(){
+  if(!LIB){$('lib').hidden=true;$('save').disabled=true;return}
+  LIB.list().then(items=>{libItems=items;if(libPlaying&&!items.some(x=>x.id===libPlaying.id))libStop();renderLib()})
+  .catch(()=>{$('libEmpty').hidden=false;$('libEmpty').textContent='저장 목록을 열지 못했어요. 시크릿 창이거나 이 브라우저가 파일로 연 페이지의 저장을 막았을 수 있어요. 일반 창이나 웹 주소로 열어 보세요.'});
+  LIB.estimate().then(e=>{$('libUse').textContent=e&&e.usage!=null?'이 페이지가 쓰는 저장 공간 '+fmtSize(e.usage)+(e.quota?' (최대 약 '+fmtSize(e.quota)+')':''):''});
+}
+
 txt.value=store.get('text',SAMPLE);$('norm').checked=store.get('norm','1')==='1';$('dict').value=store.get('dict',DICT_DEFAULT);if(!NK)$('norm').disabled=true;rate.value=store.get('rate','1');pitch.value=store.get('pitch','1');gap.value=store.get('gap','0');
 rate.oninput();pitch.oninput();gap.oninput();count();
 gender=store.get('g','F')==='M'?'M':'F';$('gF').setAttribute('aria-pressed',gender==='F');$('gM').setAttribute('aria-pressed',gender==='M');
@@ -497,7 +684,7 @@ if(GM){
   $('gmCustom').value=store.get('gmCustom','');$('gmCustom').hidden=$('gmStyle').value!=='custom';
   gmCheckModel();gmRenderMine();
 }else{$('eGm').disabled=true}
-setState('idle');setEngine(store.get('engine','device'));
+setState('idle');setEngine(store.get('engine','device'));refreshLib();
 if(S){S.addEventListener?S.addEventListener('voiceschanged',()=>{if(engine==='device')loadVoices()}):(S.onvoiceschanged=loadVoices);setTimeout(()=>{if(engine==='device')loadVoices()},700);setTimeout(()=>{if(engine==='device')loadVoices()},2000)}
 }
 </script>
