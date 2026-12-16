@@ -7,6 +7,7 @@ import '../settings/voices.dart';
 import 'cloud_fields.dart';
 import 'dictionary_page.dart';
 import 'log_page.dart';
+import '../version.dart';
 
 /// 설정 화면 내용. 휴대폰에서는 따로 열리는 화면, 태블릿에서는 옆 칸이나 서랍에 들어갑니다.
 class SettingsPanel extends StatelessWidget {
@@ -186,13 +187,20 @@ class SettingsPanel extends StatelessWidget {
           contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.receipt_long_outlined),
           title: const Text('기록 보기'),
-          subtitle: const Text('읽기가 멈추거나 이상할 때 확인해요'),
+          subtitle: const Text('문제를 알릴 때 복사해서 보내 주세요'),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute<void>(
-              builder: (_) => LogPage(reader: app.reader),
+              builder: (_) =>
+                  LogPage(reader: app.reader, header: app.reportHeader),
             ),
           ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          '문장 읽어 주기 버전 $appVersionLabel',
+          key: const Key('version'),
+          style: small,
         ),
       ],
     );

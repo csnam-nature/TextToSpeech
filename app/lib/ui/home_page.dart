@@ -102,7 +102,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         _setText(longSampleText);
       case 'log':
         await Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => LogPage(reader: reader)),
+          MaterialPageRoute<void>(
+            builder: (_) => LogPage(reader: reader, header: app.reportHeader),
+          ),
         );
     }
   }

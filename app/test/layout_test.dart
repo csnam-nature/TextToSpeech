@@ -55,7 +55,7 @@ void main() {
           await tester.pumpAndSettle();
         }
         await tester.scrollUntilVisible(
-          find.byKey(const Key('openLog')),
+          find.byKey(const Key('version')),
           200,
           scrollable: find
               .descendant(
@@ -65,7 +65,7 @@ void main() {
               .first,
         );
         await tester.pumpAndSettle();
-        expect(find.byKey(const Key('textSize')), findsOneWidget);
+        expect(find.byKey(const Key('openLog')), findsOneWidget);
         await app.reader.stop();
         await tester.pumpAndSettle();
       });
@@ -115,7 +115,7 @@ void main() {
       await tester.tap(find.byKey(const Key('settings')));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
-        find.byKey(const Key('openLog')),
+        find.byKey(const Key('version')),
         200,
         scrollable: find
             .descendant(

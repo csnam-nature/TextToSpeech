@@ -9,6 +9,7 @@ import 'engines/speech_engine.dart';
 import 'reader/reader_controller.dart';
 import 'settings/app_settings.dart';
 import 'settings/voices.dart';
+import 'version.dart';
 
 /// 화면에 보일 안내 한 줄.
 class Note {
@@ -23,6 +24,7 @@ class AppState extends ChangeNotifier {
     required this.settings,
     required this.reader,
     this.android = false,
+    this.platform = '',
   }) {
     settings.addListener(_apply);
     _apply();
@@ -31,6 +33,9 @@ class AppState extends ChangeNotifier {
   final AppSettings settings;
   final ReaderController reader;
   final bool android;
+
+  /// 기록에 적을 휴대폰 종류(android, ios, 웹).
+  final String platform;
 
   SpeechEngine get engine => reader.engine;
 
@@ -243,6 +248,24 @@ class AppState extends ChangeNotifier {
       }());
     }
     notifyListeners();
+  }
+
+  /// 문제를 알릴 때 기록 앞에 붙이는 요약. 키는 넣지 않습니다.
+  String get reportHeader {
+    final s = settings;
+    final engineText = switch (s.engine) {
+      EngineKind.device => '기기 음성',
+      EngineKind.azure => 'Azure (${s.azRegion})',
+      EngineKind.gemini => 'Gemini (${s.gmModel}, 말투 ${s.gmStyle})',
+    };
+    final g = s.gender == 'M' ? '남성' : '여성';
+    return [
+      '문장 읽어 주기 $appVersionLabel · $platform',
+      '엔진: $engineText · $g 목소리: ${_choice.voice?.name ?? '기본'}',
+      '속도 ${AppSettings.rateLabel(s.rate)} · 음높이 ${AppSettings.pitchLabel(s.pitch)}'
+          ' · 문장 사이 쉼 ${AppSettings.gapLabel(s.gap)}'
+          ' · 숫자 읽기 ${s.normalize ? '켬' : '끔'}',
+    ].join('\n');
   }
 
   /// 목소리를 골라 지금 성별의 목소리로 저장합니다.

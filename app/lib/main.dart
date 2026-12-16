@@ -47,6 +47,7 @@ Future<void> main() async {
     settings: settings,
     reader: reader,
     android: !kIsWeb && defaultTargetPlatform == TargetPlatform.android,
+    platform: kIsWeb ? '웹' : defaultTargetPlatform.name,
   );
   await app.loadVoices();
   // 웹은 목소리 목록이 늦게 채워지는 경우가 있어 한 번 더 물어봄.

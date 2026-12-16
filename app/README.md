@@ -1,8 +1,8 @@
 # 문장 읽어 주기 앱 (Flutter)
 
 웹 페이지 "문장 읽어 주기"(`web/`)를 안드로이드·iOS 앱으로 옮기는 Flutter 프로젝트입니다.
-지금은 **6단계(잠금 화면과 화면 마무리)** 상태입니다. 기기 음성·Azure·Gemini 세 엔진 모두 화면을 끈 채 끝까지 읽고, 화면 색(밝게·어둡게)과 글자 크기를 고를 수 있습니다.
-확인 방법은 아래 "6단계 잠금 화면과 화면 마무리 확인하기"에 있습니다. 키 넣기는 "5단계", 화면·설정은 "4단계", 숫자 읽기는 "3단계", 화면 끄고 듣기 기본 항목은 "2단계 시험 항목"을 보세요.
+지금은 **7단계(사내 배포)** 상태입니다. 사내 분들께 나눠 줄 정식 서명 설치 파일(APK)을 만들 수 있고, 앱 아이콘과 버전 표시(0.7.0), 문제 알릴 때 쓰는 기록 복사가 들어갔습니다.
+설치 파일 만드는 법은 아래 "7단계 사내 배포", 받는 분용 안내는 [TESTERS.md](TESTERS.md)에 있습니다. 잠금 화면·화면 마무리는 "6단계", 키 넣기는 "5단계", 화면·설정은 "4단계", 숫자 읽기는 "3단계"를 보세요.
 
 | 항목 | 값 |
 | --- | --- |
@@ -44,12 +44,12 @@ flutter doctor
 ```powershell
 git clone https://github.com/csnam-nature/TextToSpeech.git
 cd TextToSpeech
-git checkout flutter/step6-polish
+git checkout flutter/step7-release
 cd app
 flutter pub get
 ```
 
-이미 받아 두셨다면 `git fetch origin` 후 `git checkout flutter/step6-polish`, `flutter pub get`을 하시면 됩니다. 6단계는 새 패키지가 없지만, 5단계를 건너뛰고 오셨다면 `flutter pub get`이 꼭 필요합니다.
+이미 받아 두셨다면 `git fetch origin` 후 `git checkout flutter/step7-release`, `flutter pub get`을 하시면 됩니다.
 
 ### 휴대폰에서 실행
 
@@ -69,23 +69,90 @@ flutter run              # 기기 선택 후 설치·실행 (처음은 Gradle �
 - `Could not close incremental caches`: 프로젝트가 D: 같은 다른 드라이브에 있고 Flutter 패키지 캐시는 C:에 있을 때 Windows에서 나는 Kotlin 오류입니다. `android/gradle.properties`에 `kotlin.incremental=false`를 넣어 두었으니, 최신 브랜치를 받은 뒤 `flutter clean`, `flutter pub get`, `flutter run` 순서로 다시 해 보세요. 그래도 나면 저장소를 C: 드라이브로 옮겨 주세요.
 - `plugins that apply Kotlin Gradle Plugin (KGP): flutter_tts` 경고: 지금은 경고일 뿐이고 빌드는 됩니다. flutter_tts 최신판(4.2.5)이 아직 새 방식으로 바뀌지 않아서 나는 것이라, 앱 쪽에서 할 일은 없습니다. 나중 Flutter 버전에서 막히면 그때 패키지 갱신이나 대체를 정합니다.
 
-### 다른 사람 휴대폰에 설치할 파일 만들기 (선택)
+### 다른 사람 휴대폰에 설치할 파일 만들기
 
-```powershell
-flutter build apk --debug
-# 결과: app\build\app\outputs\flutter-apk\app-debug.apk
-```
-
-이 파일을 휴대폰에 옮겨 열면 설치됩니다("출처를 알 수 없는 앱" 허용 필요). 정식 서명 APK는 6단계 사내 배포에서 만듭니다.
+아래 "7단계 사내 배포"를 보세요.
 
 ### PC에서 할 수 있는 점검
 
 ```powershell
 flutter analyze    # 코드 검사
-flutter test       # 읽기 흐름·화면·Azure·Gemini 요청 시험 88개(인터넷·키 없이 가짜 응답으로)
+flutter test       # 읽기 흐름·화면·Azure·Gemini 요청 시험 91개(인터넷·키 없이 가짜 응답으로)
 cd packages\ko_text
 dart test          # 숫자 읽기·문장 나누기 시험 74개(웹과 같은 문장 포함)
 ```
+
+## 7단계 사내 배포
+
+본인과 사내 몇 분이 안드로이드 설치 파일(APK)을 직접 설치해 일주일쯤 써 보는 단계입니다. 스토어에는 올리지 않습니다. 아이폰(TestFlight)은 Mac과 Apple 개발자 계정이 정해진 뒤에 합니다(아래 "2. iOS"의 "TestFlight로 사내 분께 나눠 주기").
+
+### 1) 서명 키 만들기 (PC에서 처음 한 번)
+
+사내 분들 휴대폰에 앱을 다시 깔 때(업데이트) 같은 키로 서명해야 설정을 지우지 않고 덮어 깔 수 있습니다. 키 파일은 **저장소 밖**에 둡니다.
+
+```powershell
+mkdir D:\keys
+& "C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe" -genkey -v `
+  -keystore D:\keys\read_aloud.jks -keyalg RSA -keysize 2048 -validity 10000 -alias read_aloud
+```
+
+비밀번호와 이름(회사 이름 정도면 충분)을 물어봅니다. 비밀번호는 따로 적어 두세요.
+`keytool`을 못 찾으면 `flutter doctor -v`의 "Java binary at:" 줄에 나온 폴더에서 `keytool.exe`를 쓰면 됩니다.
+
+**`D:\keys\read_aloud.jks`와 비밀번호는 꼭 따로 보관(백업)해 두세요.** 잃어버리면 사내 분들이 앱을 지우고 새로 깔아야 하고, 그때 넣어 둔 글·설정·키가 지워집니다.
+
+### 2) key.properties 만들기
+
+`app\android\key.properties` 파일을 만들고 아래처럼 적습니다(비밀번호는 1)에서 정한 것).
+
+```properties
+storePassword=정한_비밀번호
+keyPassword=정한_비밀번호
+keyAlias=read_aloud
+storeFile=D:/keys/read_aloud.jks
+```
+
+이 파일은 `android/.gitignore`에 들어 있어 git에 올라가지 않습니다. 커밋하기 전에 `git status`에 `key.properties`나 `.jks`가 보이지 않는지 한 번 확인해 주세요.
+이 파일이 없으면 예전처럼 PC의 디버그 키로 서명됩니다(PC를 바꾸면 덮어 깔기가 안 됨).
+
+### 3) 설치 파일 만들기
+
+```powershell
+cd D:\04_Study\TextToSpeech\app
+flutter build apk --release
+# 결과: app\build\app\outputs\flutter-apk\app-release.apk
+```
+
+파일 이름을 `문장읽어주기-0.7.0-7.apk`처럼 버전을 넣어 바꿔 두면 사내 분들이 헷갈리지 않습니다.
+
+### 4) 내 휴대폰에서 먼저 확인
+
+1. 지금까지 `flutter run`으로 깔았던 앱은 서명이 달라서 위에 덮어 깔 수 없습니다. **앱을 한 번 지운 뒤** 설치하세요(넣어 둔 글·설정·Azure·Gemini 키가 지워지니 키는 다시 넣어야 합니다).
+2. APK를 휴대폰으로 옮겨 열고 설치합니다.
+3. 홈 화면에 청록색 말풍선 아이콘이 보이는지, 설정 맨 아래에 "버전 0.7.0 (7)"이 보이는지 확인합니다.
+4. 정식 설치 파일은 코드를 줄이는 과정을 거쳐서 `flutter run`과 다르게 동작할 수 있습니다. 6단계 확인표 1~5번(엔진마다 화면 끄고 끝까지 듣기, 인터넷 끊기)을 이 파일로 한 번 더 해 주세요.
+
+### 5) 사내 분들께 나눠 주기
+
+- APK 파일과 [TESTERS.md](TESTERS.md)의 안내를 사내 메신저나 공유 폴더로 보내 주세요. 메일은 `.apk`를 막는 곳이 많습니다.
+- 받는 분은 "출처를 알 수 없는 앱" 허용과 Play 프로텍트 경고를 한 번 거칩니다(스토어 앱이 아니라서). 순서는 TESTERS.md에 있습니다.
+- **Azure·Gemini 키**: 기기 음성은 키 없이 됩니다. 사내 분들께 클라우드 음성까지 써 보게 하시려면, 본인 키를 그대로 주기보다 시험용 키를 따로 만들어 주시고 시험이 끝나면 지우는 쪽을 권합니다. Azure는 리소스의 키 2개 중 KEY2를 주고 나중에 "다시 생성"하면 되고, Gemini는 AI Studio에서 키를 하나 더 만들고 나중에 삭제하면 됩니다. 사용량은 키 주인 계정에 잡힙니다.
+
+### 6) 고친 판 다시 나눠 주기
+
+1. `pubspec.yaml`의 `version: 0.7.0+7`과 `lib/version.dart`의 `appVersion`을 같이 올립니다. 뒤 숫자(+7)는 꼭 1 이상 커져야 휴대폰이 업데이트로 받아들입니다(예: `0.7.1+8`). 두 곳이 다르면 `flutter test`가 알려 줍니다.
+2. 3)처럼 다시 만들어 보내면, 받는 분은 지우지 않고 그 위에 설치하면 됩니다. 넣어 둔 글·설정·키가 남습니다.
+
+### 7) 문제 모으기 (완료 기준)
+
+계획서의 7단계 완료 기준은 "사내 사용자들이 일주일 쓰고 나온 문제 목록이 정리됨"입니다.
+사내 분들은 문제가 생기면 앱의 **설정 → 기록 보기 → 복사(📋)** 를 눌러 붙여 넣고, 무엇을 하다 그랬는지 한 줄 적어 보내 주시면 됩니다. 복사한 글 맨 앞에 버전·휴대폰 종류·엔진·목소리·속도가 들어가고, 키는 들어가지 않습니다.
+모인 글을 저에게 그대로 붙여 주시면 같은 문제끼리 묶어 고칠 순서대로 목록을 만들어 드리겠습니다.
+
+### 알아 둘 것
+
+- Google이 2027년부터 확인받지 않은 개발자의 앱 설치를 단계적으로 제한할 예정입니다(앱 전환 고려사항 문서, 2026-12-15 확인). 사내 몇 분이 직접 까는 지금 방식은 그 전까지 문제없지만, 길게 쓰실 거면 그 전에 Play 비공개 테스트(등록비 1회 US$25)나 개발자 확인을 정해야 합니다.
+- 앱 아이콘은 `tool/make_icon.py`로 그렸습니다. 색이나 모양을 바꾸고 싶으면 말씀해 주세요.
 
 ## 6단계 잠금 화면과 화면 마무리 확인하기
 
@@ -309,11 +376,22 @@ flutter run                   # 아이폰을 USB로 연결, 아이폰의 개발�
 
 무료 Apple ID로도 본인 아이폰에 7일짜리 설치는 됩니다. TestFlight로 사내 분들께 나눠 드리려면 Apple Developer Program(연 US$99)이 필요합니다.
 
+### TestFlight로 사내 분께 나눠 주기 (Mac·개발자 계정이 정해진 뒤)
+
+계획서(2026-12-15에 확인한 내용) 기준 순서입니다. 실제로 할 때 Apple 화면 이름이 바뀌었을 수 있습니다.
+
+1. Apple Developer Program에 가입합니다. 개인으로 할지 회사(naturetec)로 할지에 따라 앱에 보이는 판매자 이름이 달라서, 가입 전에 정해야 합니다.
+2. App Store Connect에서 앱을 하나 만듭니다(번들 ID `kr.naturetec.readAloud`). 스토어에 공개하지 않아도 TestFlight는 쓸 수 있습니다.
+3. Mac에서 `flutter build ipa`로 만들고, Xcode Organizer나 Transporter로 올립니다. 버전은 안드로이드와 같은 `pubspec.yaml` 값을 씁니다.
+4. App Store Connect → TestFlight → 내부 테스트에 사내 분들의 Apple 계정을 넣습니다(최대 100명, 개발자 계정 팀원으로 등록 필요, 빌드는 90일 동안 유효).
+5. 팀원이 아닌 분까지 넓히려면 외부 테스트(최대 10,000명, 첫 빌드는 Apple 심사)를 씁니다.
+
 ## 폴더
 
 ```
 app/
   lib/main.dart                  앱 시작(설정 불러오기, 음성·잠금 화면 연결)
+  lib/version.dart               앱 버전(pubspec.yaml과 같게)
   lib/app.dart                   화면 색(밝게·어둡게)과 글자 크기 적용
   lib/app_state.dart             설정을 읽기·엔진에 바로 적용
   lib/engines/                   엔진 공통 틀(speech_engine), 기기 음성(flutter_tts_engine), 엔진 바꾸기(engine_switch)
@@ -325,7 +403,9 @@ app/
   lib/playback/background.dart   잠금 화면·이어폰 버튼(audio_service), 전화·이어폰 빠짐(audio_session), 잠금 화면에 보일 문장·오류
   lib/settings/                  설정 저장(app_settings), 키 보관(key_store, 휴대폰 보안 저장소), 목소리 고르기(voices)
   lib/ui/                        읽기 화면, 설정, 읽기 사전, 읽는 대로 보기, 기록
-  test/                          읽기 흐름·화면 시험(가짜 엔진 사용), 화면 크기별 넘침(layout_test), 잠금 화면 버튼(background_test)
+  test/                          읽기 흐름·화면 시험(가짜 엔진 사용), 화면 크기별 넘침(layout_test), 잠금 화면 버튼(background_test), 버전·기록 복사(release_test)
+  tool/make_icon.py              앱 아이콘 그리기(안드로이드·iOS·웹)
+  TESTERS.md                     사내 분께 보내는 설치·문제 알리기 안내
   packages/ko_text/              숫자 읽기(정규화)·읽기 사전·문장 나누기·쉼 표시. Flutter 없이 dart test
     lib/src/normalize.dart       web/ko-normalize.js를 옮긴 것
     lib/src/align.dart           읽는 글의 단어 위치를 원문 위치로 옮기는 표(강조용)

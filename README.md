@@ -6,7 +6,7 @@ PC와 휴대폰 브라우저에서 설치 없이 동작하며, 브라우저에 �
 ## 휴대폰 앱 (Flutter, 진행 중)
 
 같은 기능을 안드로이드·iOS 앱으로 옮기는 작업은 `app/` 폴더에서 단계별 브랜치로 진행합니다.
-설치·실행 방법은 [app/README.md](app/README.md)에 있습니다. 5단계(`flutter/step5-cloud`)부터 앱에서도 Azure·Gemini 음성을 쓸 수 있고, 키는 휴대폰 보안 저장소에만 저장됩니다. 6단계(`flutter/step6-polish`)에서 세 엔진 모두 화면을 끈 채 읽기, 어두운 화면, 글자 크기 설정이 들어갔습니다.
+설치·실행 방법은 [app/README.md](app/README.md)에 있습니다. 5단계(`flutter/step5-cloud`)부터 앱에서도 Azure·Gemini 음성을 쓸 수 있고, 키는 휴대폰 보안 저장소에만 저장됩니다. 6단계(`flutter/step6-polish`)에서 세 엔진 모두 화면을 끈 채 읽기, 어두운 화면, 글자 크기 설정이 들어갔습니다. 7단계(`flutter/step7-release`)는 사내 분께 나눠 줄 설치 파일(APK) 만들기와 받는 분용 안내([app/TESTERS.md](app/TESTERS.md))입니다.
 
 ## 사용 방법
 
