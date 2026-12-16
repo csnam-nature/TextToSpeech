@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app_state.dart';
 import '../engines/gemini_client.dart';
 import '../settings/app_settings.dart';
+import 'key_help.dart';
 
 /// Azure·Gemini 키와 설정을 넣는 칸. 키는 휴대폰 보안 저장소에만 저장됩니다.
 class CloudFields extends StatefulWidget {
@@ -64,6 +65,7 @@ class _CloudFieldsState extends State<CloudFields> {
           ),
           const SizedBox(height: 12),
           _keyField(const Key('azKey'), 'Azure 키', _azKey, (v) => s.azKey = v),
+          _helpButton(),
         ] else ...[
           _keyField(
             const Key('gmKey'),
@@ -71,7 +73,8 @@ class _CloudFieldsState extends State<CloudFields> {
             _gmKey,
             (v) => s.gmKey = v,
           ),
-          const SizedBox(height: 12),
+          _helpButton(),
+          const SizedBox(height: 4),
           _menu<String>(
             key: const Key('gmModel'),
             label: '모델',
@@ -147,6 +150,16 @@ class _CloudFieldsState extends State<CloudFields> {
       ],
     );
   }
+
+  Widget _helpButton() => Align(
+    alignment: AlignmentDirectional.centerStart,
+    child: TextButton.icon(
+      key: const Key('keyHelp'),
+      onPressed: () => showKeyHelp(context, s.engine),
+      icon: const Icon(Icons.help_outline),
+      label: const Text('키 만드는 법'),
+    ),
+  );
 
   Widget _keyField(
     Key key,

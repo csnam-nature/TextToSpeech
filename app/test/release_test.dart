@@ -13,7 +13,7 @@ void main() {
     final pubspec = File('pubspec.yaml').readAsStringSync();
     final m = RegExp(r'^version:\s*(\S+)', multiLine: true).firstMatch(pubspec);
     expect(m!.group(1), appVersion);
-    expect(appVersionLabel, '0.7.0 (7)');
+    expect(appVersionLabel, '0.7.1 (8)');
   });
 
   test('서명 키 파일은 저장소에 넣지 않음', () {
@@ -40,7 +40,7 @@ void main() {
       ..engine = EngineKind.azure
       ..azKey = 'my-secret-azure-key';
     await tester.pumpAndSettle();
-    expect(app.reportHeader, contains('문장 읽어 주기 0.7.0 (7)'));
+    expect(app.reportHeader, contains('문장 읽어 주기 0.7.1 (8)'));
     expect(app.reportHeader, contains('Azure (koreacentral)'));
 
     await tester.tap(find.byKey(const Key('settings')));
@@ -55,13 +55,13 @@ void main() {
           )
           .first,
     );
-    expect(find.text('문장 읽어 주기 버전 0.7.0 (7)'), findsOneWidget);
+    expect(find.text('문장 읽어 주기 버전 0.7.1 (8)'), findsOneWidget);
     await tester.tap(find.byKey(const Key('openLog')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('logHeader')), findsOneWidget);
     await tester.tap(find.byKey(const Key('copyLog')));
     await tester.pumpAndSettle();
-    expect(copied, startsWith('문장 읽어 주기 0.7.0 (7)'));
+    expect(copied, startsWith('문장 읽어 주기 0.7.1 (8)'));
     expect(copied, contains('--- 기록 ---'));
     expect(copied, isNot(contains('my-secret-azure-key')));
   });

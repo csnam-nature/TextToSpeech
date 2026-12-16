@@ -1,7 +1,7 @@
 # 문장 읽어 주기 앱 (Flutter)
 
 웹 페이지 "문장 읽어 주기"(`web/`)를 안드로이드·iOS 앱으로 옮기는 Flutter 프로젝트입니다.
-지금은 **7단계(사내 배포)** 상태입니다. 사내 분들께 나눠 줄 정식 서명 설치 파일(APK)을 만들 수 있고, 앱 아이콘과 버전 표시(0.7.0), 문제 알릴 때 쓰는 기록 복사가 들어갔습니다.
+지금은 **7단계(사내 배포)** 상태입니다. 사내 분들께 나눠 줄 정식 서명 설치 파일(APK)을 만들 수 있고, 앱 아이콘과 버전 표시(0.7.1), 문제 알릴 때 쓰는 기록 복사, 키 칸 아래 "키 만드는 법" 도움말이 들어갔습니다.
 설치 파일 만드는 법은 아래 "7단계 사내 배포", 받는 분용 안내는 [TESTERS.md](TESTERS.md)에 있습니다. 잠금 화면·화면 마무리는 "6단계", 키 넣기는 "5단계", 화면·설정은 "4단계", 숫자 읽기는 "3단계"를 보세요.
 
 | 항목 | 값 |
@@ -44,12 +44,12 @@ flutter doctor
 ```powershell
 git clone https://github.com/csnam-nature/TextToSpeech.git
 cd TextToSpeech
-git checkout flutter/step7-release
+git checkout flutter/step7-key-help
 cd app
 flutter pub get
 ```
 
-이미 받아 두셨다면 `git fetch origin` 후 `git checkout flutter/step7-release`, `flutter pub get`을 하시면 됩니다.
+이미 받아 두셨다면 `git fetch origin` 후 `git checkout flutter/step7-key-help`, `flutter pub get`을 하시면 됩니다.
 
 ### 휴대폰에서 실행
 
@@ -77,7 +77,7 @@ flutter run              # 기기 선택 후 설치·실행 (처음은 Gradle �
 
 ```powershell
 flutter analyze    # 코드 검사
-flutter test       # 읽기 흐름·화면·Azure·Gemini 요청 시험 91개(인터넷·키 없이 가짜 응답으로)
+flutter test       # 읽기 흐름·화면·Azure·Gemini 요청 시험 94개(인터넷·키 없이 가짜 응답으로)
 cd packages\ko_text
 dart test          # 숫자 읽기·문장 나누기 시험 74개(웹과 같은 문장 포함)
 ```
@@ -123,13 +123,13 @@ flutter build apk --release
 # 결과: app\build\app\outputs\flutter-apk\app-release.apk
 ```
 
-파일 이름을 `문장읽어주기-0.7.0-7.apk`처럼 버전을 넣어 바꿔 두면 사내 분들이 헷갈리지 않습니다.
+파일 이름을 `문장읽어주기-0.7.1-8.apk`처럼 버전을 넣어 바꿔 두면 사내 분들이 헷갈리지 않습니다.
 
 ### 4) 내 휴대폰에서 먼저 확인
 
 1. 지금까지 `flutter run`으로 깔았던 앱은 서명이 달라서 위에 덮어 깔 수 없습니다. **앱을 한 번 지운 뒤** 설치하세요(넣어 둔 글·설정·Azure·Gemini 키가 지워지니 키는 다시 넣어야 합니다).
 2. APK를 휴대폰으로 옮겨 열고 설치합니다.
-3. 홈 화면에 청록색 말풍선 아이콘이 보이는지, 설정 맨 아래에 "버전 0.7.0 (7)"이 보이는지 확인합니다.
+3. 홈 화면에 청록색 말풍선 아이콘이 보이는지, 설정 맨 아래에 "버전 0.7.1 (8)"이 보이는지 확인합니다.
 4. 정식 설치 파일은 코드를 줄이는 과정을 거쳐서 `flutter run`과 다르게 동작할 수 있습니다. 6단계 확인표 1~5번(엔진마다 화면 끄고 끝까지 듣기, 인터넷 끊기)을 이 파일로 한 번 더 해 주세요.
 
 ### 5) 사내 분들께 나눠 주기
@@ -140,7 +140,7 @@ flutter build apk --release
 
 ### 6) 고친 판 다시 나눠 주기
 
-1. `pubspec.yaml`의 `version: 0.7.0+7`과 `lib/version.dart`의 `appVersion`을 같이 올립니다. 뒤 숫자(+7)는 꼭 1 이상 커져야 휴대폰이 업데이트로 받아들입니다(예: `0.7.1+8`). 두 곳이 다르면 `flutter test`가 알려 줍니다.
+1. `pubspec.yaml`의 `version: 0.7.1+8`과 `lib/version.dart`의 `appVersion`을 같이 올립니다. 뒤 숫자(+8)는 꼭 1 이상 커져야 휴대폰이 업데이트로 받아들입니다(예: `0.7.2+9`). 두 곳이 다르면 `flutter test`가 알려 줍니다.
 2. 3)처럼 다시 만들어 보내면, 받는 분은 지우지 않고 그 위에 설치하면 됩니다. 넣어 둔 글·설정·키가 남습니다.
 
 ### 7) 문제 모으기 (완료 기준)
@@ -194,6 +194,8 @@ flutter build apk --release
 요청 내용, 목소리, 말투, 오류 안내는 웹 페이지(`web/azure-tts.js`, `web/gemini-tts.js`)와 같습니다. 내 목소리 만들기는 아직 없습니다(1차 범위 밖).
 
 ### 키 만들기
+
+앱에서는 Azure나 Gemini를 고른 뒤 키 칸 아래 **키 만드는 법**을 누르면 팝업으로 순서가 나옵니다. 키를 만드는 곳의 주소는 복사 버튼으로 복사해 브라우저에 붙여 넣습니다(`lib/ui/key_help.dart`).
 
 키 만드는 방법은 저장소 첫 화면 README의 "Azure 음성 쓰기 → 키 만들기", "Gemini 음성 쓰기 → 키 만들기"와 같습니다. 웹 페이지에서 쓰던 키를 그대로 넣으면 됩니다.
 

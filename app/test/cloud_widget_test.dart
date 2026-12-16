@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -11,6 +12,7 @@ import 'package:read_aloud/engines/engine_switch.dart';
 import 'package:read_aloud/reader/reader_controller.dart';
 import 'package:read_aloud/settings/app_settings.dart';
 import 'package:read_aloud/settings/key_store.dart';
+import 'package:read_aloud/ui/key_help.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_engine.dart';
@@ -231,5 +233,71 @@ void main() {
     expect(rig.out.played, hasLength(1));
     await rig.app.reader.stop();
     await tester.pumpAndSettle();
+  });
+
+  for (final engine in ['Azure', 'Gemini']) {
+    testWidgets('$engine: 키 만드는 법 팝업', (tester) async {
+      String? copied;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            copied = (call.arguments as Map)['text'] as String;
+          }
+          return null;
+        },
+      );
+      await pumpRig(tester);
+      await openSettings(tester);
+      await tester.tap(find.text(engine));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('"키 만드는 법"을 누르면'), findsOneWidget);
+      expect(find.textContaining('README'), findsNothing);
+
+      await show(tester, const Key('keyHelp'));
+      await tester.tap(find.byKey(const Key('keyHelp')));
+      await tester.pumpAndSettle();
+      final help = engine == 'Azure' ? KeyHelp.azure : KeyHelp.gemini;
+      expect(find.byKey(const Key('keyHelpDialog')), findsOneWidget);
+      expect(find.text(help.title), findsOneWidget);
+      expect(find.text(help.steps.first), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('copyKeyHelpUrl')));
+      await tester.pumpAndSettle();
+      expect(copied, help.url);
+      expect(find.textContaining('주소를 복사했어요'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('closeKeyHelp')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('keyHelpDialog')), findsNothing);
+    });
+  }
+
+  testWidgets('키 만드는 법 팝업은 큰 글씨·작은 화면에서도 넘치지 않음', (tester) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: const MediaQueryData(
+            size: Size(320, 568),
+            textScaler: TextScaler.linear(2),
+          ),
+          child: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () => showKeyHelp(context, EngineKind.azure),
+                child: const Text('열기'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('열기'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('keyHelpDialog')), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

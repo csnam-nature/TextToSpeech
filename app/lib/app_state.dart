@@ -134,8 +134,8 @@ class AppState extends ChangeNotifier {
       case EngineKind.azure:
         if (settings.azKey.isEmpty) {
           return const Note(
-            'Azure 키를 넣어 주세요. 키 만드는 방법은 app/README.md의 '
-            '"5단계 Azure·Gemini 키 넣기"에 있어요.',
+            'Azure 키를 넣어 주세요. 키 칸 아래 "키 만드는 법"을 '
+            '누르면 만드는 방법이 나와요.',
             warn: true,
           );
         }
@@ -152,8 +152,8 @@ class AppState extends ChangeNotifier {
       case EngineKind.gemini:
         if (settings.gmKey.isEmpty) {
           return const Note(
-            'Gemini API 키를 넣어 주세요. 키 만드는 방법은 app/README.md의 '
-            '"5단계 Azure·Gemini 키 넣기"에 있어요.',
+            'Gemini API 키를 넣어 주세요. 키 칸 아래 "키 만드는 법"을 '
+            '누르면 만드는 방법이 나와요.',
             warn: true,
           );
         }
